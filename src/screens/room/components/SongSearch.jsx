@@ -86,7 +86,15 @@ export const SongSearch = ({
   const [searchError, setSearchError] = useState("");
   const searchRequestIdRef = useRef(0);
   const [isListening, setIsListening] = useState(false);
+  const [isFinalizingSpeech, setIsFinalizingSpeech] = useState(false);
+  const [voiceTranscript, setVoiceTranscript] = useState("");
   const speechRecognitionRef = useRef(null);
+  const speechSilenceTimerRef = useRef(null);
+  const speechStopRequestedRef = useRef(false);
+  const finalTranscriptRef = useRef("");
+  const latestVoiceTranscriptRef = useRef("");
+  const voiceSearchQueryRef = useRef("");
+  const voiceSearchSubmittedRef = useRef(false);
 
   // URL paste state
   const [urlInput, setUrlInput] = useState("");
@@ -108,6 +116,7 @@ export const SongSearch = ({
     clearTimeout(addToastTimerRef.current);
     clearTimeout(playToastTimerRef.current);
     clearTimeout(favoriteToastTimerRef.current);
+    clearTimeout(speechSilenceTimerRef.current);
   }, []);
 
   useEffect(() => {
@@ -172,7 +181,12 @@ export const SongSearch = ({
 
   const toggleVoiceSearch = () => {
     if (isListening) {
-      speechRecognitionRef.current?.stop();
+      if (!speechStopRequestedRef.current) {
+        speechStopRequestedRef.current = true;
+        clearTimeout(speechSilenceTimerRef.current);
+        setIsFinalizingSpeech(true);
+        speechRecognitionRef.current?.stop();
+      }
       return;
     }
 
@@ -186,16 +200,63 @@ export const SongSearch = ({
     speechRecognitionRef.current = recognition;
     recognition.lang = "vi-VN";
     recognition.continuous = false;
-    recognition.interimResults = false;
+    recognition.interimResults = true;
+    speechStopRequestedRef.current = false;
+    finalTranscriptRef.current = "";
+    latestVoiceTranscriptRef.current = "";
+    voiceSearchQueryRef.current = "";
+    voiceSearchSubmittedRef.current = false;
+    const submitVoiceSearch = (rawTranscript) => {
+      const query = rawTranscript?.trim();
+      if (!query || voiceSearchQueryRef.current === query) return;
+      voiceSearchSubmittedRef.current = true;
+      voiceSearchQueryRef.current = query;
+      setSearchQuery(query);
+      handleSearch(null, query);
+    };
+    const stopRecognition = () => {
+      if (speechStopRequestedRef.current) return;
+      submitVoiceSearch(finalTranscriptRef.current || latestVoiceTranscriptRef.current);
+      speechStopRequestedRef.current = true;
+      clearTimeout(speechSilenceTimerRef.current);
+      setIsFinalizingSpeech(true);
+      recognition.stop();
+    };
     recognition.onstart = () => {
+      clearTimeout(speechSilenceTimerRef.current);
       setIsListening(true);
+      setIsFinalizingSpeech(false);
+      setVoiceTranscript("");
       setSearchError("");
     };
     recognition.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim();
-      if (!transcript) return;
-      setSearchQuery(transcript);
-      handleSearch(null, transcript);
+      let completedTranscript = "";
+      let interimTranscript = "";
+      for (let index = 0; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        const transcript = result?.[0]?.transcript?.trim();
+        if (!transcript) continue;
+        if (result.isFinal) completedTranscript += `${completedTranscript ? " " : ""}${transcript}`;
+        else interimTranscript += `${interimTranscript ? " " : ""}${transcript}`;
+      }
+
+      finalTranscriptRef.current = completedTranscript;
+      const transcript = [finalTranscriptRef.current, interimTranscript].filter(Boolean).join(" ").trim();
+      if (transcript) {
+        latestVoiceTranscriptRef.current = transcript;
+        setVoiceTranscript(transcript);
+        if (interimTranscript && !speechStopRequestedRef.current) {
+          clearTimeout(speechSilenceTimerRef.current);
+          speechSilenceTimerRef.current = setTimeout(stopRecognition, 800);
+        }
+      }
+
+      if (finalTranscriptRef.current && !voiceSearchSubmittedRef.current) {
+        submitVoiceSearch(finalTranscriptRef.current);
+        stopRecognition();
+      } else if (finalTranscriptRef.current && voiceSearchQueryRef.current !== finalTranscriptRef.current) {
+        submitVoiceSearch(finalTranscriptRef.current);
+      }
     };
     recognition.onerror = (event) => {
       const message = event.error === "not-allowed"
@@ -203,7 +264,15 @@ export const SongSearch = ({
         : "Không nhận diện được giọng nói. Vui lòng thử lại.";
       setSearchError(message);
     };
-    recognition.onend = () => setIsListening(false);
+    recognition.onspeechend = () => {
+      stopRecognition();
+    };
+    recognition.onend = () => {
+      clearTimeout(speechSilenceTimerRef.current);
+      setIsListening(false);
+      setIsFinalizingSpeech(false);
+      if (speechRecognitionRef.current === recognition) speechRecognitionRef.current = null;
+    };
 
     try {
       recognition.start();
@@ -215,6 +284,7 @@ export const SongSearch = ({
 
   useEffect(() => () => {
     searchRequestIdRef.current += 1;
+    clearTimeout(speechSilenceTimerRef.current);
     speechRecognitionRef.current?.stop();
   }, []);
 
@@ -513,15 +583,27 @@ export const SongSearch = ({
               <button
                 type="button"
                 onClick={toggleVoiceSearch}
-                disabled={isSearching}
-                aria-label={isListening ? "Dừng tìm kiếm bằng giọng nói" : "Tìm kiếm bằng giọng nói"}
-                title={isListening ? "Dừng nghe" : "Tìm kiếm bằng giọng nói"}
-                className={`absolute right-10 top-1/2 -translate-y-1/2 p-2 rounded-lg transition disabled:opacity-40 ${isListening ? "text-red-400 animate-pulse" : "text-slate-400 hover:text-white"}`}
+                disabled={isSearching || isFinalizingSpeech}
+                aria-label={isFinalizingSpeech ? "Đang xử lý tìm kiếm bằng giọng nói" : isListening ? "Dừng tìm kiếm bằng giọng nói" : "Tìm kiếm bằng giọng nói"}
+                title={isFinalizingSpeech ? "Đang xử lý" : isListening ? "Dừng nghe" : "Tìm kiếm bằng giọng nói"}
+                className={`absolute right-10 top-1/2 -translate-y-1/2 p-2 rounded-lg transition disabled:opacity-60 ${isListening && !isFinalizingSpeech ? "bg-red-500 text-white shadow-lg shadow-red-500/30" : "text-slate-400 hover:text-white"}`}
               >
-                <Mic className="w-3.5 h-3.5" />
+                {isListening && !isFinalizingSpeech && <span className="absolute inset-0 rounded-lg bg-red-400/50 animate-ping pointer-events-none" aria-hidden="true" />}
+                {isFinalizingSpeech ? <Loader2 className="relative z-10 w-3.5 h-3.5 animate-spin" /> : <Mic className="relative z-10 w-3.5 h-3.5" />}
               </button>
             </div>
           </form>
+
+          {(isListening || isFinalizingSpeech) && (
+            <div role="status" aria-live="polite" aria-atomic="true" className="-mt-1 mb-2 flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-2 text-[11px] text-red-200">
+              <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
+                {isListening && !isFinalizingSpeech && <span className="absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75 animate-ping" />}
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+              </span>
+              <span className="font-semibold">{isSearching ? "Đang tìm bài..." : isFinalizingSpeech ? "Đang hoàn tất nhận diện..." : "Đang nghe bạn nói..."}</span>
+              {voiceTranscript && <span className="min-w-0 truncate text-red-100/80">{voiceTranscript}</span>}
+            </div>
+          )}
 
           {suggestions.length > 0 && !isSearching && !suggestionsDismissed && (
             <div className="-mt-2 mb-2 rounded-xl border border-slate-800 bg-slate-950 overflow-hidden flex-shrink-0">

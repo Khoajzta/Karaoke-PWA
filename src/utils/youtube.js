@@ -156,10 +156,10 @@ export const fetchYouTubeOEmbed = async (videoId) => {
   return defaultItem;
 };
 
-// Search YouTube Data API v3 (automatically appends 'karaoke')
-export const searchYouTubeAPI = async (query, apiKey) => {
+// Search YouTube Data API v3, optionally appending 'karaoke' to the query.
+export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = true) => {
   const trimmedQuery = query.trim();
-  const fullQuery = trimmedQuery.toLowerCase().includes("karaoke") 
+  const fullQuery = !includeKaraokeKeyword || trimmedQuery.toLowerCase().includes("karaoke")
     ? trimmedQuery 
     : `${trimmedQuery} karaoke`;
 

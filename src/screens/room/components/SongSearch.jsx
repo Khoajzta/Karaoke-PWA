@@ -77,6 +77,7 @@ export const SongSearch = ({
   const { favorites, isFavorite, toggleFavorite } = useLocalFavorites(user?.uid);
   const [activeTab, setActiveTab] = useState("search"); // 'search' | 'url' | 'favorites'
   const [searchQuery, setSearchQuery] = useState("");
+  const [includeKaraokeKeyword, setIncludeKaraokeKeyword] = useState(true);
   const [querySuggestions, setQuerySuggestions] = useState([]);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
@@ -322,7 +323,7 @@ export const SongSearch = ({
       const apiKey = localStorage.getItem("yt_api_key") || import.meta.env.VITE_YOUTUBE_API_KEY;
       setIsSearching(true);
       setSearchError("");
-      const results = await searchYouTubeAPI(query, apiKey);
+      const results = await searchYouTubeAPI(query, apiKey, includeKaraokeKeyword);
       if (requestId === searchRequestIdRef.current) setSearchResults(results);
       if (requestId === searchRequestIdRef.current && results.length === 0) {
         setSearchError("Không tìm thấy bài hát nào phù hợp.");
@@ -593,6 +594,26 @@ export const SongSearch = ({
               </button>
             </div>
           </form>
+
+          <div role="group" aria-label="Chế độ tìm kiếm" className="mb-2 flex flex-shrink-0 items-center gap-1.5">
+            <span className="mr-1 text-[11px] text-slate-400">Tìm:</span>
+            <button
+              type="button"
+              aria-pressed={includeKaraokeKeyword}
+              onClick={() => setIncludeKaraokeKeyword(true)}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${includeKaraokeKeyword ? "border-red-500/50 bg-red-500/15 text-red-300" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+            >
+              Karaoke
+            </button>
+            <button
+              type="button"
+              aria-pressed={!includeKaraokeKeyword}
+              onClick={() => setIncludeKaraokeKeyword(false)}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${!includeKaraokeKeyword ? "border-red-500/50 bg-red-500/15 text-red-300" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+            >
+              Không karaoke
+            </button>
+          </div>
 
           {(isListening || isFinalizingSpeech) && (
             <div role="status" aria-live="polite" aria-atomic="true" className="-mt-1 mb-2 flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-2 text-[11px] text-red-200">

@@ -48,6 +48,7 @@ export const KaraokePlayer = ({
   const playbackRecoveryTimerRef = useRef(null);
   const visibilityRecoveryTimerRef = useRef(null);
   const lastSyncSeekAtRef = useRef(0);
+  const visibilityResumeUntilRef = useRef(0);
 
   // Fullscreen & Orientation state for Member
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -156,22 +157,27 @@ export const KaraokePlayer = ({
     if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
   }, []);
 
-  // Browsers may suspend or pause the YouTube iframe while this tab is hidden.
-  // Re-apply the shared position after the iframe has had time to resume.
+  // Resume the iframe in place when this tab becomes visible again. The drift
+  // loop can correct a real gap after the player has had time to settle.
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible" || playback?.state !== "playing") return;
 
       if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
+      const resumedAt = Date.now();
+      visibilityResumeUntilRef.current = resumedAt + 2500;
+      lastSyncSeekAtRef.current = resumedAt;
+      const resumeIfPaused = () => {
+        safeCall((player) => {
+          if (player.getPlayerState() !== 1) player.playVideo();
+        });
+      };
       visibilityRecoveryTimerRef.current = setTimeout(() => {
         visibilityRecoveryTimerRef.current = null;
-        lastSyncSeekAtRef.current = Date.now();
-        applySharedPlayback();
+        resumeIfPaused();
         visibilityRecoveryTimerRef.current = setTimeout(() => {
           visibilityRecoveryTimerRef.current = null;
-          safeCall((player) => {
-            if (player.getPlayerState() !== 1) applySharedPlayback();
-          });
+          resumeIfPaused();
         }, 900);
       }, 250);
     };
@@ -182,7 +188,7 @@ export const KaraokePlayer = ({
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pageshow", handleVisibilityChange);
     };
-  }, [playback?.state, playback?.anchorServerTime, playback?.videoId, applySharedPlayback, safeCall]);
+  }, [playback?.state, playback?.anchorServerTime, playback?.videoId, safeCall]);
 
   useEffect(() => {
     if (playback?.state !== "playing" || !playerReady) {
@@ -485,7 +491,7 @@ export const KaraokePlayer = ({
         const diff = targetTime - currentTime;
         setCurrentDiff(diff);
 
-        if (diff > 0.1) {
+        if (diff > 0.75) {
           player.seekTo(targetTime, true);
           lastSyncSeekAtRef.current = Date.now();
           setSyncStatus("Đã đồng bộ với phòng");
@@ -552,7 +558,7 @@ export const KaraokePlayer = ({
         // Correct measurable drift while leaving a short settling period after
         // each seek so small timing differences do not trigger constant jumps.
         const now = Date.now();
-        if (diff > 0.1 && now - lastSyncSeekAtRef.current > 2500) {
+        if (diff > 1.5 && now - lastSyncSeekAtRef.current > 4000) {
           player.seekTo(targetTime, true);
           lastSyncSeekAtRef.current = now;
           setSyncStatus("Đã căn lại video");
@@ -602,10 +608,15 @@ export const KaraokePlayer = ({
     const expectedVideoId = playback.videoId;
     playbackRecoveryTimerRef.current = setTimeout(() => {
       playbackRecoveryTimerRef.current = null;
+      if (document.visibilityState !== "visible") return;
       if (playback?.state !== "playing" || playback?.videoId !== expectedVideoId) return;
 
       safeCall((player) => {
         if (player.getPlayerState() === 1) return;
+        if (Date.now() < visibilityResumeUntilRef.current) {
+          player.playVideo();
+          return;
+        }
         const anchor = playback.anchorServerTime;
         const target = Number.isFinite(anchor)
           ? Math.max(0, (getServerTime() - anchor) / 1000)

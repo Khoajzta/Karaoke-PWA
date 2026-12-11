@@ -112,7 +112,7 @@ export const Navbar = ({
               >
                 {copied ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400" /> : <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
               </button>
-              {isHost && !isMobile && <button
+              {!isMobile && <button
                 onClick={onOpenQR}
                 aria-label="Mở mã QR phòng"
                 title="Mã QR phòng"

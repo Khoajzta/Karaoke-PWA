@@ -73,6 +73,30 @@ Trong Firebase Console -> Authentication -> Sign-in method:
 npm run dev
 ```
 
+## License key tạo phòng
+
+Tạo phòng yêu cầu đăng nhập Google và có một license còn hạn. Người tham gia vẫn có thể vào phòng mà không cần license. Mỗi license key chỉ kích hoạt được một lần và có gói 1, 3, 6 hoặc 12 tháng (mỗi tháng tính 30 ngày) kể từ lúc kích hoạt. Một tài khoản chỉ kích hoạt key mới sau khi license hiện tại hết hạn.
+
+### Phát hành key
+
+Trang **Quản lý license** xuất hiện ở sảnh sau khi tài khoản được cấp quyền admin. Để cấp quyền lần đầu, lấy Firebase Auth UID của tài khoản quản trị rồi thêm `licenseAdmins/<UID> = true` trong Realtime Database bằng Firebase Console. Rules không cho client tự cấp quyền này. Đăng nhập lại ứng dụng để tạo key, xem trạng thái, thu hồi hoặc khôi phục key.
+
+Trang admin chỉ hiện key gốc ngay sau khi tạo; lưu hoặc gửi key lúc đó vì không thể khôi phục lại từ bản băm. Thu hồi key đang hoạt động sẽ chặn tạo phòng mới bằng key đó.
+
+Chạy lệnh sau trên máy quản trị để tạo key và JSON chứa các bản ghi đã băm:
+
+```bash
+npm run license:generate -- 1:10 3:10 6:10 12:10
+```
+
+Mỗi tham số là `số_tháng:số_key`. Công cụ lưu `license-keys-*.json` (đã thêm vào `.gitignore`) và in danh sách key gốc trong terminal. Nhập nội dung JSON vào nhánh `licenseKeys` trong Firebase Realtime Database; gửi từng key gốc cho người nhận và không đưa danh sách đó vào repository. Bản ghi sẽ có dạng `{ "months": 3 }`, đặt dưới khóa SHA-256 của license key.
+
+Người dùng đăng nhập Google, nhập key tại sảnh và chọn **Kích hoạt key**. Firebase Rules giới hạn việc nhận key vào đúng một tài khoản và chỉ cho tạo phòng nếu license của tài khoản đó còn hạn. Sau khi cập nhật Rules, triển khai bằng:
+
+```bash
+firebase deploy --only database,hosting
+```
+
 ### 6. Build Production
 ```bash
 npm run build

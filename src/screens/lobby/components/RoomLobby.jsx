@@ -9,14 +9,12 @@ import {
   Radio, 
   HelpCircle,
   LogIn,
-  AlertTriangle,
-  Copy,
-  Check,
   QrCode
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
-import { rtdb, ref, get, runTransaction } from "../../../firebase";
-import databaseRules from "../../../../database.rules.json";
+import { rtdb, ref, get, runTransaction, getServerTime } from "../../../firebase";
+import { useLicense } from "../../../context/LicenseContext";
+import { LicenseAdminPanel } from "./LicenseAdminPanel";
 import { QRScannerModal } from "../../../components/shared/QRScannerModal";
 
 const GUEST_NAME_STORAGE_KEY = "karaoke_saved_guest_name";
@@ -43,16 +41,19 @@ const getRoomCodeFromQR = (value) => {
   }
 };
 
-export const RoomLobby = ({ onJoinRoom, onRequireAuth, urlRoomCode, pendingCreateRoom, onClearPendingCreate }) => {
+export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pendingCreateRoom, onClearPendingCreate }) => {
   const { user, isConfigured, loginAsGuest } = useAuth();
-  const rulesText = JSON.stringify(databaseRules, null, 2);
+  const { activeLicense, isLicenseAdmin, loading: licenseLoading, refreshLicense, redeemLicense } = useLicense();
   const [joinCode, setJoinCode] = useState(urlRoomCode || "");
   const [guestName, setGuestName] = useState(getSavedGuestName);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [isPermissionError, setIsPermissionError] = useState(false);
-  const [copiedRule, setCopiedRule] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [licenseKey, setLicenseKey] = useState("");
+  const [showLicensePrices, setShowLicensePrices] = useState(false);
+  const [redeemingLicense, setRedeemingLicense] = useState(false);
+  const [licenseFeedback, setLicenseFeedback] = useState(null);
+  const [isLicenseAdminOpen, setIsLicenseAdminOpen] = useState(false);
   const hadSavedGuestNameOnOpen = useRef(null);
   const autoJoinAttemptedCode = useRef("");
 
@@ -95,12 +96,18 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, urlRoomCode, pendingCreat
     try {
       setLoading(true);
       setError("");
-      setIsPermissionError(false);
+
+      const roomLicense = await refreshLicense();
+      if (!roomLicense || Number(roomLicense.expiresAt) <= getServerTime()) {
+        onNotify?.("Tài khoản chưa có license còn hạn. Hãy nhập license key bên dưới để kích hoạt gói 1, 3, 6 hoặc 12 tháng.", "Cần kích hoạt license");
+        return;
+      }
 
       const roomData = {
         info: {
           hostUid: user.uid,
           hostName: user.displayName || "Host",
+          licenseKeyHash: roomLicense.keyHash,
           createdAt: Date.now()
         },
         playback: {
@@ -135,13 +142,30 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, urlRoomCode, pendingCreat
       console.error("Lỗi tạo phòng:", err);
       const msg = err.message || "";
       if (msg.toLowerCase().includes("permission_denied") || msg.toLowerCase().includes("permission denied")) {
-        setIsPermissionError(true);
-        setError("Firebase Realtime Database chưa cấp quyền ghi (Permission Denied). Vui lòng cập nhật Rules trong Firebase Console!");
+        setError("Tài khoản chưa được cấp quyền tạo phòng. Vui lòng thử lại sau hoặc liên hệ hỗ trợ.");
       } else {
-        setError(msg || "Không thể tạo phòng lúc này");
+        setError("Không thể tạo phòng lúc này. Vui lòng kiểm tra kết nối rồi thử lại.");
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRedeemLicense = async (event) => {
+    event.preventDefault();
+    setRedeemingLicense(true);
+    setLicenseFeedback(null);
+    try {
+      const redeemed = await redeemLicense(licenseKey);
+      setLicenseKey("");
+      setLicenseFeedback({
+        type: "success",
+        message: `Đã kích hoạt gói ${redeemed.months} tháng. License có hiệu lực đến ${new Date(redeemed.expiresAt).toLocaleDateString("vi-VN")}.`
+      });
+    } catch (err) {
+      setLicenseFeedback({ type: "error", message: err.message || "Không thể kích hoạt license key." });
+    } finally {
+      setRedeemingLicense(false);
     }
   };
 
@@ -170,7 +194,6 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, urlRoomCode, pendingCreat
     try {
       setLoading(true);
       setError("");
-      setIsPermissionError(false);
 
       // Guests authenticate anonymously, but their name is only stored in this room.
       if (needsGuestName) {
@@ -183,7 +206,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, urlRoomCode, pendingCreat
           await loginAsGuest(guestName);
         } catch (authErr) {
           console.warn("Guest sign in error:", authErr);
-          setError(authErr.message || "Không thể đăng nhập khách. Vui lòng thử lại hoặc đăng nhập Google.");
+          setError("Không thể đăng nhập bằng tên khách lúc này. Vui lòng kiểm tra kết nối rồi thử lại.");
           return;
         }
       }
@@ -207,10 +230,9 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, urlRoomCode, pendingCreat
       console.error("Lỗi vào phòng:", err);
       const msg = err.message || "";
       if (msg.toLowerCase().includes("permission_denied") || msg.toLowerCase().includes("permission denied")) {
-        setIsPermissionError(true);
-        setError("Firebase Realtime Database chưa cấp quyền đọc (Permission Denied). Vui lòng kiểm tra Rules!");
+        setError("Bạn chưa được cấp quyền vào phòng này. Hãy kiểm tra mã phòng hoặc liên hệ hỗ trợ.");
       } else {
-        setError(msg || "Không thể tham gia phòng");
+        setError("Không thể vào phòng lúc này. Vui lòng kiểm tra kết nối rồi thử lại.");
       }
     } finally {
       setLoading(false);
@@ -242,12 +264,6 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, urlRoomCode, pendingCreat
     } catch (error) {
       console.warn("Could not save the guest name:", error);
     }
-  };
-
-  const copyRuleSnippet = () => {
-    navigator.clipboard.writeText(rulesText);
-    setCopiedRule(true);
-    setTimeout(() => setCopiedRule(false), 2000);
   };
 
   const handleQRScan = (value) => {
@@ -303,30 +319,106 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, urlRoomCode, pendingCreat
         )}
       </div>
 
-      {/* Permission Denied Guide Box */}
-      {isPermissionError && (
-        <div className="max-w-2xl mx-auto mb-8 p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl text-amber-200 text-xs space-y-3">
-          <div className="flex items-center gap-2 font-bold text-amber-300 text-sm">
-            <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-            <span>Cần cập nhật Rules của Firebase Realtime Database:</span>
+      {user && !user.isAnonymous && (
+        <section className="max-w-2xl mx-auto mb-8 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-white">License tài khoản</h2>
+              {licenseLoading ? (
+                <p className="mt-1 text-xs text-slate-400">Đang kiểm tra gói license...</p>
+              ) : activeLicense ? (
+                <p className="mt-1 text-xs text-emerald-300">
+                  License còn hạn đến {new Date(activeLicense.expiresAt).toLocaleDateString("vi-VN")}
+                </p>
+              ) : (
+                <p className="mt-1 text-xs text-slate-400">Kích hoạt license key để tạo phòng hát.</p>
+              )}
+              {!licenseLoading && !activeLicense && (
+                <p className="mt-2 text-xs text-slate-400">
+                  Muốn mua license key? Liên hệ Zalo{" "}
+                  <a
+                    href="https://zalo.me/0383184941"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-2 transition hover:text-sky-200"
+                  >
+                    Khoa · 0383184941
+                  </a>
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {isLicenseAdmin && (
+                <button type="button" onClick={() => setIsLicenseAdminOpen(true)} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/20">
+                  Quản lý license
+                </button>
+              )}
+              {!licenseLoading && !activeLicense && (
+                <button
+                  type="button"
+                  onClick={() => setShowLicensePrices((visible) => !visible)}
+                  aria-expanded={showLicensePrices}
+                  className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[10px] font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
+                >
+                  {showLicensePrices ? "Ẩn giá các gói" : "Xem giá các gói"}
+                </button>
+              )}
+            </div>
           </div>
-          <p>
-            Vào <strong>Firebase Console</strong> &gt; <strong>Realtime Database</strong> &gt; tab <strong>Rules</strong>, dán đoạn cấu hình sau rồi bấm <strong>Publish (Xuất bản)</strong>:
-          </p>
-          <div className="relative bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[11px] text-slate-300">
-            <pre>{rulesText}</pre>
-            <button
-              onClick={copyRuleSnippet}
-              className="absolute right-2 top-2 p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg flex items-center gap-1 text-[10px]"
-            >
-              {copiedRule ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedRule ? "Đã chép" : "Sao chép Rules"}</span>
-            </button>
-          </div>
-        </div>
+          {!licenseLoading && !activeLicense && (
+            <>
+              {showLicensePrices && (
+                <div className="mt-4 overflow-hidden rounded-xl border border-slate-800 bg-slate-950/70">
+                  <div className="grid grid-cols-3 gap-2 border-b border-slate-800 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    <span>Thời hạn</span>
+                    <span className="text-right">Giá gói</span>
+                    <span className="text-right">Mỗi tháng</span>
+                  </div>
+                  {[
+                    { months: 1, price: "58.000đ", monthly: "58.000đ" },
+                    { months: 3, price: "158.000đ", monthly: "52.700đ" },
+                    { months: 6, price: "278.000đ", monthly: "46.300đ" },
+                    { months: 12, price: "478.000đ", monthly: "39.800đ" },
+                  ].map((plan) => (
+                    <div key={plan.months} className="grid grid-cols-3 gap-2 border-b border-slate-800/70 px-3 py-2.5 text-xs last:border-0">
+                      <span className="text-slate-300">{plan.months} tháng</span>
+                      <span className="text-right font-semibold text-white">{plan.price}</span>
+                      <span className="text-right text-slate-400">{plan.monthly}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <form onSubmit={handleRedeemLicense} className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={licenseKey}
+                  onChange={(event) => setLicenseKey(event.target.value.toUpperCase())}
+                  placeholder="Nhập license key"
+                  autoComplete="off"
+                  aria-label="License key"
+                  className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-sm tracking-wider text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:border-red-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={redeemingLicense || !licenseKey.trim() || !isConfigured}
+                  className="rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {redeemingLicense ? "Đang kích hoạt..." : "Kích hoạt key"}
+                </button>
+              </form>
+              {licenseFeedback && (
+                <p className={`mt-2 text-xs ${licenseFeedback.type === "success" ? "text-emerald-300" : "text-rose-300"}`}>
+                  {licenseFeedback.message}
+                </p>
+              )}
+            </>
+          )}
+        </section>
       )}
 
-      {error && !isPermissionError && (
+      <LicenseAdminPanel open={isLicenseAdminOpen} onClose={() => setIsLicenseAdminOpen(false)} />
+
+      {error && (
         <div className="max-w-md mx-auto mb-6 p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-300 text-xs text-center">
           {error}
         </div>

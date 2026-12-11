@@ -22,7 +22,7 @@ export class ErrorBoundary extends React.Component {
           <AlertTriangle className="w-8 h-8 text-rose-400 mx-auto" />
           <h3 className="text-sm font-bold text-white">Đã xảy ra lỗi khi hiển thị trình phát</h3>
           <p className="text-xs text-slate-400">
-            {this.state.error?.message || "YouTube widget error"}
+            Trình phát gặp sự cố khi tải video. Vui lòng thử lại hoặc chọn bài hát khác.
           </p>
           <button
             onClick={() => this.setState({ hasError: false, error: null })}

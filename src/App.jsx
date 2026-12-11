@@ -7,12 +7,10 @@ import {
   runTransaction,
   update, 
   remove, 
-  push, 
   set,
   getServerTime,
   onDisconnect 
 } from "./firebase";
-import databaseRules from "../database.rules.json";
 import { useAuth } from "./context/AuthContext";
 import { requestWakeLock, releaseWakeLock } from "./utils/wakeLock";
 import { Navbar } from "./components/shared/Navbar";
@@ -30,14 +28,11 @@ import { isRoomHost, isRoomOwner as checkRoomOwner } from "./utils/roomRoles";
 import { 
   Sparkles, 
   QrCode, 
-  Copy, 
-  Check, 
   Users, 
   Search, 
   ListMusic, 
   Tv, 
   Smartphone,
-  ShieldCheck,
   AlertTriangle,
   Loader2,
   RefreshCw,
@@ -77,7 +72,6 @@ export function App() {
   const { user, loading: authLoading, isConfigured, logout } = useAuth();
   const hostPlayerRef = useRef(null);
   const pendingAdvanceRequestsRef = useRef(new Set());
-  const rulesText = JSON.stringify(databaseRules, null, 2);
 
   // App Navigation & Room State
   const [currentRoomId, setCurrentRoomId] = useState(null);
@@ -88,7 +82,6 @@ export function App() {
   const [roomError, setRoomError] = useState(null);
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const [pendingCreateRoom, setPendingCreateRoom] = useState(false);
-  const [copiedRule, setCopiedRule] = useState(false);
   const [isPlayerFullscreen, setIsPlayerFullscreen] = useState(false);
   const [queueAddsInProgress, setQueueAddsInProgress] = useState(0);
   const queueAddsInProgressRef = useRef(0);
@@ -300,7 +293,10 @@ export function App() {
       (error) => {
         setRoomLoading(false);
         console.error("RTDB Room Listener Error:", error);
-        setRoomError(error.message || "Không thể tải thông tin phòng. Hãy kiểm tra kết nối rồi thử lại.");
+        const message = String(error?.message || "").toLowerCase();
+        setRoomError(message.includes("permission_denied") || message.includes("permission denied")
+          ? "Không thể truy cập phòng này. Hãy kiểm tra mã phòng hoặc liên hệ hỗ trợ."
+          : "Không thể tải thông tin phòng. Hãy kiểm tra kết nối rồi thử lại.");
       }
     );
 
@@ -364,7 +360,7 @@ export function App() {
         if (!active || generation !== connectionGeneration) await remove(memberRef);
       } catch (error) {
         console.error("Failed to register room presence:", error);
-        if (active) setRoomError(error.message || "Không thể tham gia phòng. Hãy kiểm tra kết nối rồi thử lại.");
+        if (active) setRoomError("Không thể tham gia phòng. Hãy kiểm tra kết nối rồi thử lại.");
       } finally {
         if (generation === connectionGeneration) registering = false;
       }
@@ -469,7 +465,7 @@ export function App() {
       return true;
     } catch (error) {
       console.error("Failed to transfer host role:", error);
-      await showAlert(error.message || "Không thể chuyển quyền host lúc này.");
+      await showAlert("Không thể chuyển quyền host lúc này. Vui lòng thử lại.");
       return false;
     }
   };
@@ -499,7 +495,7 @@ export function App() {
       return true;
     } catch (error) {
       console.error("Failed to remove co-host:", error);
-      await showAlert(error.message || "Không thể gỡ quyền host lúc này.");
+      await showAlert("Không thể gỡ quyền host lúc này. Vui lòng thử lại.");
       return false;
     }
   };
@@ -528,7 +524,7 @@ export function App() {
         await remove(ref(rtdb, `rooms/${targetRoomId}`));
       } catch (err) {
         console.error("Lỗi khi xóa phòng khỏi RTDB:", err);
-        await showAlert(err.message || "Không thể giải tán phòng. Vui lòng thử lại.");
+        await showAlert("Không thể đóng phòng lúc này. Vui lòng thử lại.");
         return false;
       }
     }
@@ -586,9 +582,15 @@ export function App() {
     let pendingQueueEntryId = null;
     try {
       const memberQueueRef = ref(rtdb, `rooms/${currentRoomId}/memberQueue/${user.uid}`);
+      const memberQueueSnapshot = await get(memberQueueRef);
+      const currentMemberQueue = memberQueueSnapshot.val() || {};
       const legacyPendingCount = queueItems.filter((item) =>
         item.queueSource === "queue" && item.addedByUid === user.uid
       ).length;
+      const currentMemberItems = Object.values(currentMemberQueue).filter((item) => item?.videoId);
+      if (currentMemberItems.length + legacyPendingCount >= activeLimit) throw new Error(limitError);
+      const availableSlots = Array.from({ length: activeLimit }, (_, index) => String(index + 1))
+        .filter((slot) => currentMemberQueue[slot] == null);
 
       const maxOrder = queueItems.length > 0
         ? Math.max(...queueItems.map((q) => q.order || 0))
@@ -603,9 +605,6 @@ export function App() {
         throw new Error("Không thể xếp thứ tự bài hát. Vui lòng thử lại.");
       }
       const order = sequenceResult.snapshot.val();
-      const queueEntryRef = push(memberQueueRef);
-      pendingQueueEntryId = queueEntryRef.key;
-      pendingQueueEntryIdsRef.current.add(pendingQueueEntryId);
       const queueItem = {
         videoId: song.videoId,
         title: song.title,
@@ -615,20 +614,27 @@ export function App() {
         order,
         createdAt: getServerTime()
       };
-      let fullDuringRequest = false;
-      const queueResult = await runTransaction(memberQueueRef, (currentQueue) => {
-        const currentItems = currentQueue || {};
-        if (Object.keys(currentItems).length + legacyPendingCount >= activeLimit) {
-          fullDuringRequest = true;
-          return;
+      let committedSlot = null;
+      for (const slot of availableSlots) {
+        const queueEntryRef = ref(rtdb, `rooms/${currentRoomId}/memberQueue/${user.uid}/${slot}`);
+        const queueResult = await runTransaction(queueEntryRef, (currentItem) => {
+          if (currentItem != null) return;
+          return queueItem;
+        });
+        if (queueResult.committed) {
+          committedSlot = slot;
+          break;
         }
-        return { ...currentItems, [queueEntryRef.key]: queueItem };
-      });
-      if (!queueResult.committed) {
-        if (fullDuringRequest) throw new Error(limitError);
+      }
+      if (!committedSlot) {
+        const latestSnapshot = await get(memberQueueRef);
+        const latestItems = Object.values(latestSnapshot.val() || {}).filter((item) => item?.videoId);
+        if (latestItems.length + legacyPendingCount >= activeLimit) throw new Error(limitError);
         throw new Error("Không thể thêm bài vào hàng chờ. Vui lòng thử lại.");
       }
-      return { id: queueEntryRef.key, ownerUid: user.uid, order, position: queueItems.length + 1 };
+      pendingQueueEntryId = committedSlot;
+      pendingQueueEntryIdsRef.current.add(pendingQueueEntryId);
+      return { id: committedSlot, ownerUid: user.uid, order, position: queueItems.length + 1 };
     } finally {
       if (pendingQueueEntryId) pendingQueueEntryIdsRef.current.delete(pendingQueueEntryId);
       queueAddsInProgressRef.current = Math.max(0, queueAddsInProgressRef.current - 1);
@@ -654,7 +660,7 @@ export function App() {
       });
     } catch (error) {
       console.error("Could not update the per-member queue limit:", error);
-      await showAlert(error.message || "Không thể cập nhật giới hạn bài chờ.");
+      await showAlert("Không thể cập nhật giới hạn bài chờ. Vui lòng thử lại.");
     }
   };
 
@@ -813,12 +819,6 @@ export function App() {
     await remove(ref(rtdb, `rooms/${currentRoomId}/${item.dbPath}`));
   };
 
-  const copyRuleSnippet = () => {
-    navigator.clipboard.writeText(rulesText);
-    setCopiedRule(true);
-    setTimeout(() => setCopiedRule(false), 2000);
-  };
-
   if (authLoading && isConfigured) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-center p-4">
@@ -856,6 +856,7 @@ export function App() {
           /* Lobby Screen (Create / Join Room) */
           <RoomLobby
             onJoinRoom={handleJoinRoom}
+            onNotify={showAlert}
             urlRoomCode={urlRoomCode}
             pendingCreateRoom={pendingCreateRoom}
             onClearPendingCreate={() => setPendingCreateRoom(false)}
@@ -887,32 +888,9 @@ export function App() {
               <AlertTriangle className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-white mb-2">Không thể tải dữ liệu phòng</h3>
-            <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 px-4 py-2.5 rounded-xl mb-6 font-mono">
+            <p className="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 px-4 py-2.5 rounded-xl mb-6">
               {roomError}
             </p>
-
-            {/* If Permission Denied: Provide instant instructions */}
-            {(roomError.toLowerCase().includes("permission_denied") || roomError.toLowerCase().includes("permission denied")) && (
-              <div className="w-full text-left bg-slate-900 border border-amber-500/30 rounded-2xl p-4 mb-6 text-xs text-amber-200 space-y-3">
-                <div className="font-bold text-amber-300 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Cách khắc phục lỗi Permission Denied trong Firebase Console:</span>
-                </div>
-                <p>
-                  Vào <strong>Firebase Console</strong> &gt; Chọn dự án <strong>karaoke-pwa-1221e</strong> &gt; <strong>Realtime Database</strong> &gt; tab <strong>Rules</strong>, dán đoạn rules sau và bấm <strong>Publish</strong>:
-                </p>
-                <div className="relative bg-slate-950 p-3 rounded-xl border border-slate-800 font-mono text-[11px] text-slate-300">
-                  <pre>{rulesText}</pre>
-                  <button
-                    onClick={copyRuleSnippet}
-                    className="absolute right-2 top-2 p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg flex items-center gap-1 text-[10px]"
-                  >
-                    {copiedRule ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedRule ? "Đã chép" : "Sao chép"}</span>
-                  </button>
-                </div>
-              </div>
-            )}
 
             <div className="flex gap-3">
               <button

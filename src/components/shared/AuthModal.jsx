@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { X, User, LogIn, AlertCircle, ShieldAlert, Sparkles, PlusCircle } from "lucide-react";
+import { X, User, LogIn, AlertCircle, Sparkles, PlusCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 
@@ -8,7 +8,6 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
   const [guestName, setGuestName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [isDomainError, setIsDomainError] = useState(false);
   const dialogRef = useRef(null);
   useModalAccessibility(isOpen, onClose, dialogRef);
 
@@ -18,19 +17,17 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
     try {
       setLoading(true);
       setError("");
-      setIsDomainError(false);
       await loginWithGoogle();
       onClose(true);
     } catch (err) {
       console.error(err);
-      let msg = err.message || "Đăng nhập Google thất bại!";
+      let msg = "Không thể đăng nhập bằng Google lúc này. Vui lòng thử lại hoặc dùng tên khách.";
       if (err.code === "auth/unauthorized-domain") {
-        setIsDomainError(true);
-        msg = `Domain "${window.location.hostname}" chưa được thêm vào Authorized Domains của Firebase Authentication.`;
+        msg = "Đăng nhập Google chưa được hỗ trợ tại địa chỉ này. Vui lòng dùng tên khách hoặc liên hệ hỗ trợ.";
       } else if (err.code === "auth/operation-not-allowed") {
-        msg = "Google Provider chưa được bật trong Firebase Console! Bạn có thể tạo phòng nhanh bằng tên Khách bên dưới.";
+        msg = "Đăng nhập Google tạm thời chưa khả dụng. Vui lòng dùng tên khách hoặc liên hệ hỗ trợ.";
       } else if (err.code === "auth/popup-closed-by-user") {
-        msg = "Cửa sổ đăng nhập Google đã bị đóng.";
+        msg = "Bạn đã đóng cửa sổ đăng nhập Google. Hãy thử lại khi sẵn sàng.";
       }
       setError(msg);
     } finally {
@@ -51,13 +48,12 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
       onClose(false);
     } catch (err) {
       console.error(err);
-      setError(err.message || "Đăng nhập khách thất bại!");
+      setError("Không thể đăng nhập bằng tên khách lúc này. Vui lòng kiểm tra kết nối rồi thử lại.");
     } finally {
       setLoading(false);
     }
   };
 
-  const currentHost = typeof window !== "undefined" ? window.location.hostname : "192.168.1.30";
   const isCreatingRoom = title.toLowerCase().includes("tạo phòng");
 
   return (
@@ -82,20 +78,6 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
                 <span>{error}</span>
               </div>
 
-              {isDomainError && (
-                <div className="bg-slate-950/80 p-2.5 rounded-lg border border-amber-500/30 text-[11px] text-amber-200 space-y-1.5 leading-relaxed">
-                  <div className="font-bold text-amber-300 flex items-center gap-1.5">
-                    <ShieldAlert className="w-3.5 h-3.5" />
-                    <span>2 Cách xử lý nhanh:</span>
-                  </div>
-                  <div>
-                    <strong>👉 Cách 1 (Nhanh nhất):</strong> Nhập tên vào ô <em>"Tham gia bằng tên Khách"</em> bên dưới để tạo phòng ngay lập tức mà không cần Google!
-                  </div>
-                  <div>
-                    <strong>👉 Cách 2 (Nếu muốn dùng Google trên điện thoại):</strong> Vào <strong>Firebase Console</strong> &gt; <strong>Authentication</strong> &gt; tab <strong>Settings</strong> &gt; mục <strong>Authorized domains</strong> &gt; bấm <strong>Add domain</strong> và nhập: <code className="bg-slate-900 px-1.5 py-0.5 rounded text-red-400 font-bold">{currentHost}</code>
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
@@ -133,7 +115,7 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
               <span>Đăng nhập với Google</span>
             </button>
             <p className="text-center text-[11px] text-slate-400 mt-2">
-              Khuyên dùng khi chạy trên máy tính (localhost)
+              Đăng nhập Google giúp lưu quyền tạo phòng trên tài khoản của bạn.
             </p>
           </div>
 

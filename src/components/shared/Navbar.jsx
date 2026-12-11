@@ -91,11 +91,16 @@ export const Navbar = ({
     <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-2 sm:px-4 py-1.5 sm:py-2.5">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-1 sm:gap-2">
 
-        {/* Brand: Logo Only */}
-        <div className="flex-shrink-0">
+        {/* Brand */}
+        <div className="flex flex-shrink-0 items-center gap-2">
             <div className="w-8 h-8 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-tr from-red-500 to-rose-500 flex items-center justify-center text-white shadow-lg shadow-red-500/25">
             <Mic2 className="w-4 h-4" />
           </div>
+          {!roomId && (
+            <span className="bg-gradient-to-r from-red-400 to-rose-300 bg-clip-text text-sm font-black tracking-tight text-transparent sm:text-base">
+              Hát cùng nhau
+            </span>
+          )}
         </div>
 
         {/* Center: Room & Sync Info (if in room) */}

@@ -142,7 +142,7 @@ export const Navbar = ({
 
               {/* Dropdown members list */}
               {isMembersOpen && (
-                <div className="absolute top-full mt-2 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-0 w-56 sm:w-64 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-3 z-50">
+                <div className="absolute top-full left-0 mt-2 w-56 max-w-[calc(100vw-1rem)] rounded-2xl border border-slate-700 bg-slate-900 p-3 shadow-2xl z-50 sm:left-auto sm:right-0 sm:w-64">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-white">
                       <Users className="w-3.5 h-3.5 text-red-400" />

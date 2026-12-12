@@ -515,41 +515,41 @@ export const SongSearch = ({
         </button>
       )}
       {/* Tab Switcher */}
-      <div className="flex bg-slate-950 p-1 rounded-xl mb-3 border border-slate-800 flex-shrink-0">
+      <div className="flex items-stretch gap-0.5 bg-slate-950 p-1 rounded-xl mb-3 border border-slate-800 flex-shrink-0 lg:gap-1 lg:p-1.5">
         <button
           onClick={() => setActiveTab("search")}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition ${
+          className={`flex-1 flex min-w-0 items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition lg:min-h-14 lg:flex-col lg:gap-1 lg:px-1.5 lg:py-2 ${
             activeTab === "search"
               ? "bg-slate-800 text-white shadow-md border border-slate-700/60"
               : "text-slate-400 hover:text-white"
           }`}
         >
           <Search className="w-3.5 h-3.5" />
-          <span className="whitespace-nowrap">Tìm kiếm</span>
+          <span className="whitespace-nowrap lg:whitespace-normal lg:text-center lg:leading-tight">Tìm kiếm</span>
         </button>
 
         <button
           onClick={() => setActiveTab("favorites")}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition ${
+          className={`flex-1 flex min-w-0 items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition lg:min-h-14 lg:flex-col lg:gap-1 lg:px-1.5 lg:py-2 ${
             activeTab === "favorites"
               ? "bg-slate-800 text-white shadow-md border border-slate-700/60"
               : "text-slate-400 hover:text-white"
           }`}
         >
           <Heart className="w-3.5 h-3.5" />
-          <span className="whitespace-nowrap">Yêu thích ({favorites.length})</span>
+          <span className="whitespace-nowrap lg:whitespace-normal lg:text-center lg:leading-tight">Yêu thích ({favorites.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab("url")}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition ${
+          className={`flex-1 flex min-w-0 items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition lg:min-h-14 lg:flex-col lg:gap-1 lg:px-1.5 lg:py-2 ${
             activeTab === "url"
               ? "bg-slate-800 text-white shadow-md border border-slate-700/60"
               : "text-slate-400 hover:text-white"
           }`}
         >
           <LinkIcon className="w-3.5 h-3.5" />
-          <span className="whitespace-nowrap">Dán Link YouTube</span>
+          <span className="whitespace-nowrap lg:whitespace-normal lg:text-center lg:leading-tight">Dán Link YouTube</span>
         </button>
       </div>
 
@@ -682,7 +682,7 @@ export const SongSearch = ({
                   <img
                     src={item.thumbnail}
                     alt={item.title}
-                    className="w-16 h-11 md:w-14 md:h-9 object-cover rounded-lg flex-shrink-0 bg-slate-900 border border-slate-800"
+                    className="w-16 h-11 md:w-14 md:h-9 lg:w-20 lg:h-12 xl:w-28 xl:h-16 object-cover rounded-lg flex-shrink-0 bg-slate-900 border border-slate-800"
                   />
                   <div className="min-w-0 flex-1">
                     <h4 className="text-[13px] leading-5 md:text-xs md:leading-normal font-semibold text-white line-clamp-2 md:truncate break-words" title={item.title}>

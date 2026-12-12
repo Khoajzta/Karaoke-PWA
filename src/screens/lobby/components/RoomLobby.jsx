@@ -16,6 +16,8 @@ import { rtdb, ref, get, runTransaction, getServerTime } from "../../../firebase
 import { useLicense } from "../../../context/LicenseContext";
 import { LicenseAdminPanel } from "./LicenseAdminPanel";
 import { QRScannerModal } from "../../../components/shared/QRScannerModal";
+import { GuestNameDialog } from "../../../components/shared/GuestNameDialog";
+import { getRoomCodeFromQR, getRoomOwnerName, isGuestUser, shouldPromptForGuestName } from "../../../utils/roomJoin";
 
 const GUEST_NAME_STORAGE_KEY = "karaoke_saved_guest_name";
 
@@ -28,19 +30,6 @@ const getSavedGuestName = () => {
   }
 };
 
-const getRoomCodeFromQR = (value) => {
-  const text = value?.trim();
-  if (!text) return "";
-  if (/^[A-Z0-9]{6}$/i.test(text)) return text.toUpperCase();
-
-  try {
-    const roomCode = new URL(text).searchParams.get("room")?.trim();
-    return roomCode && /^[A-Z0-9]{6}$/i.test(roomCode) ? roomCode.toUpperCase() : "";
-  } catch {
-    return "";
-  }
-};
-
 export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pendingCreateRoom, onClearPendingCreate }) => {
   const { user, isConfigured, loginAsGuest } = useAuth();
   const { activeLicense, isLicenseAdmin, loading: licenseLoading, refreshLicense, redeemLicense } = useLicense();
@@ -49,6 +38,8 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [joinPrompt, setJoinPrompt] = useState(null);
+  const joinPromptRequestRef = useRef(0);
   const [licenseKey, setLicenseKey] = useState("");
   const [showLicensePrices, setShowLicensePrices] = useState(false);
   const [redeemingLicense, setRedeemingLicense] = useState(false);
@@ -178,15 +169,16 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
   }, [pendingCreateRoom, user]);
 
   // Join existing room
-  const handleJoinRoom = async (e, roomCode = joinCode) => {
+  const handleJoinRoom = async (e, roomCode = joinCode, guestNameOverride) => {
     e?.preventDefault();
     const formattedCode = roomCode.trim().toUpperCase();
+    const roomGuestName = guestNameOverride ?? guestName;
     if (!formattedCode) {
       setError("Vui lòng nhập mã phòng!");
       return;
     }
-    const needsGuestName = !user || user.isAnonymous;
-    if (needsGuestName && !guestName.trim()) {
+    const needsGuestName = isGuestUser(user);
+    if (needsGuestName && !roomGuestName.trim()) {
       setError("Vui lòng nhập tên khách trước khi vào phòng!");
       return;
     }
@@ -198,12 +190,12 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       // Guests authenticate anonymously, but their name is only stored in this room.
       if (needsGuestName) {
         try {
-          localStorage.setItem(GUEST_NAME_STORAGE_KEY, guestName.trim());
+          localStorage.setItem(GUEST_NAME_STORAGE_KEY, roomGuestName.trim());
         } catch (storageError) {
           console.warn("Could not save the guest name:", storageError);
         }
         try {
-          await loginAsGuest(guestName);
+          await loginAsGuest(roomGuestName);
         } catch (authErr) {
           console.warn("Guest sign in error:", authErr);
           setError("Không thể đăng nhập bằng tên khách lúc này. Vui lòng kiểm tra kết nối rồi thử lại.");
@@ -225,7 +217,9 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         return;
       }
 
-      onJoinRoom(formattedCode, false, needsGuestName ? guestName : "");
+      setJoinPrompt(null);
+      setError("");
+      onJoinRoom(formattedCode, false, needsGuestName ? roomGuestName : "");
     } catch (err) {
       console.error("Lỗi vào phòng:", err);
       const msg = err.message || "";
@@ -266,16 +260,71 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
     }
   };
 
+  const prepareGuestNamePrompt = async (roomCode) => {
+    const requestId = ++joinPromptRequestRef.current;
+    setJoinCode("");
+    setError("");
+    setJoinPrompt({ roomCode, ownerName: "", loadingOwner: true });
+
+    try {
+      // Room reads require authentication; start an anonymous session before looking up the host.
+      if (!user || user.isAnonymous) await loginAsGuest("");
+
+      const snapshot = await get(ref(rtdb, `rooms/${roomCode}`));
+      if (joinPromptRequestRef.current !== requestId) return;
+
+      if (!snapshot.exists()) {
+        setJoinPrompt({ roomCode, ownerName: "", loadingOwner: false });
+        setError("Phòng không tồn tại hoặc đã đóng.");
+        return;
+      }
+
+      const room = snapshot.val();
+      if (room?.members?._state === "deleting") {
+        setJoinPrompt({ roomCode, ownerName: "", loadingOwner: false });
+        setError("Phòng này đang được đóng vì không còn người tham gia.");
+        return;
+      }
+
+      setJoinPrompt({
+        roomCode,
+        ownerName: getRoomOwnerName(room),
+        loadingOwner: false
+      });
+    } catch (lookupError) {
+      if (joinPromptRequestRef.current !== requestId) return;
+      console.warn("Could not load the scanned room owner:", lookupError);
+      setJoinPrompt({ roomCode, ownerName: "", loadingOwner: false });
+      setError("Không thể tải thông tin phòng. Vui lòng kiểm tra kết nối rồi thử lại.");
+    }
+  };
+
+  const closeGuestNamePrompt = () => {
+    if (loading) return;
+    joinPromptRequestRef.current += 1;
+    setJoinPrompt(null);
+    setGuestName("");
+    setError("");
+  };
+
+  const handleGuestNamePromptSubmit = (event) => {
+    event.preventDefault();
+    if (!joinPrompt?.roomCode) return;
+    handleJoinRoom(event, joinPrompt.roomCode, guestName);
+  };
+
   const handleQRScan = (value) => {
     const roomCode = getRoomCodeFromQR(value);
     if (!roomCode) {
       setError("Mã QR không chứa mã phòng Karaoke hợp lệ. Vui lòng thử mã khác hoặc nhập mã phòng.");
       return false;
     }
-    setJoinCode(roomCode);
     setError("");
     setIsScannerOpen(false);
-    if (user && !user.isAnonymous || guestName.trim()) {
+    if (shouldPromptForGuestName(user, guestName)) {
+      prepareGuestNamePrompt(roomCode);
+    } else {
+      setJoinCode(roomCode);
       handleJoinRoom(undefined, roomCode);
     }
     return true;
@@ -551,6 +600,18 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         isOpen={isScannerOpen}
         onClose={() => setIsScannerOpen(false)}
         onScan={handleQRScan}
+      />
+
+      <GuestNameDialog
+        isOpen={Boolean(joinPrompt)}
+        ownerName={joinPrompt?.ownerName}
+        loadingOwner={Boolean(joinPrompt?.loadingOwner)}
+        loading={loading}
+        error={joinPrompt ? error : ""}
+        value={guestName}
+        onChange={(event) => setGuestName(event.target.value)}
+        onSubmit={handleGuestNamePromptSubmit}
+        onClose={closeGuestNamePrompt}
       />
 
       {/* Feature highlights */}

@@ -8,6 +8,7 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
   const onScanRef = useRef(onScan);
   const [status, setStatus] = useState("Đang mở camera...");
   const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
   onScanRef.current = onScan;
   useModalAccessibility(isOpen, onClose, dialogRef);
@@ -18,6 +19,7 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
     let active = true;
     let lastScannedValue = "";
     let controls;
+    let mediaStream;
 
     const startCamera = async () => {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -26,11 +28,25 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
       }
 
       try {
+        // Request camera access before loading the decoder so mobile browsers can
+        // associate the permission prompt with the user's tap on the scan button.
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: { facingMode: { ideal: "environment" } }
+        });
+        if (!active) {
+          mediaStream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
         const { BrowserQRCodeReader } = await import("@zxing/browser");
-        if (!active) return;
+        if (!active) {
+          mediaStream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         const reader = new BrowserQRCodeReader();
-        controls = await reader.decodeFromConstraints(
-          { audio: false, video: { facingMode: { ideal: "environment" } } },
+        controls = await reader.decodeFromStream(
+          mediaStream,
           videoRef.current,
           (result) => {
             if (!active || !result) return;
@@ -38,11 +54,18 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
             if (!value || value === lastScannedValue) return;
 
             lastScannedValue = value;
-            if (onScanRef.current(value) !== false) {
+            try {
+              if (onScanRef.current(value) !== false) {
+                active = false;
+                controls?.stop();
+              } else {
+                setStatus("Mã QR không phải mã phòng Karaoke. Hướng camera vào mã khác.");
+              }
+            } catch (scanError) {
+              console.error("Could not handle the scanned QR code:", scanError);
               active = false;
               controls?.stop();
-            } else {
-              setStatus("Mã QR không phải mã phòng Karaoke. Hướng camera vào mã khác.");
+              setError("Không thể xử lý mã QR này. Hãy thử quét lại.");
             }
           }
         );
@@ -52,12 +75,17 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
         }
         setStatus("Hướng camera vào mã QR của phòng.");
       } catch (cameraError) {
+        mediaStream?.getTracks().forEach((track) => track.stop());
         if (!active) return;
         console.warn("Could not start QR scanner:", cameraError);
         controls?.stop();
-        setError(cameraError.name === "NotAllowedError"
-          ? "Bạn chưa cấp quyền camera. Hãy cho phép camera trong cài đặt trình duyệt rồi thử lại."
-          : "Không thể mở camera. Hãy kiểm tra thiết bị và thử lại.");
+        const cameraErrors = {
+          NotAllowedError: "Bạn chưa cấp quyền camera. Hãy cho phép camera trong cài đặt trình duyệt rồi thử lại.",
+          NotFoundError: "Không tìm thấy camera trên thiết bị này.",
+          NotReadableError: "Camera đang được ứng dụng khác sử dụng. Hãy đóng ứng dụng đó rồi thử lại.",
+          OverconstrainedError: "Không tìm được camera phù hợp trên thiết bị này. Hãy thử lại."
+        };
+        setError(cameraErrors[cameraError.name] || "Không thể mở camera. Hãy kiểm tra thiết bị và thử lại.");
       }
     };
 
@@ -66,9 +94,10 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
     return () => {
       active = false;
       controls?.stop();
+      mediaStream?.getTracks().forEach((track) => track.stop());
       if (videoRef.current) videoRef.current.srcObject = null;
     };
-  }, [isOpen]);
+  }, [isOpen, retryCount]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -121,6 +150,16 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
               <Camera className="h-9 w-9 text-slate-500" />
               <p className="text-sm text-slate-300">{error}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  setRetryCount((count) => count + 1);
+                }}
+                className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-700"
+              >
+                Thử mở lại camera
+              </button>
             </div>
           )}
         </div>

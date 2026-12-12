@@ -21,7 +21,6 @@ import { SongSearch } from "./screens/room/components/SongSearch";
 import { QueueList } from "./screens/room/components/QueueList";
 import { QRCodeModal } from "./components/shared/QRCodeModal";
 import { AuthModal } from "./components/shared/AuthModal";
-import { ConfigModal } from "./components/shared/ConfigModal";
 import { AppDialog } from "./components/shared/AppDialog";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { isRoomHost, isRoomOwner as checkRoomOwner } from "./utils/roomRoles";
@@ -88,7 +87,6 @@ export function App() {
   const pendingQueueEntryIdsRef = useRef(new Set());
 
   // Modals state
-  const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [isQROpen, setIsQROpen] = useState(false);
   const [authModalConfig, setAuthModalConfig] = useState({
     isOpen: false,
@@ -837,7 +835,6 @@ export function App() {
           isHost={isHost}
           isRoomOwner={isRoomOwner}
           ownerUid={roomData?.info?.hostUid}
-          onOpenConfig={() => setIsConfigOpen(true)}
           onOpenQR={() => setIsQROpen(true)}
           onLeaveRoom={handleLeaveRoom}
           onLogout={handleLogout}
@@ -1005,7 +1002,6 @@ export function App() {
                           onUndoAdd={handleUndoQueueAddition}
                           onPlayNow={handlePlayNow}
                           playback={roomData?.playback}
-                          onOpenConfig={() => setIsConfigOpen(true)}
                         />
                       )}
 
@@ -1084,7 +1080,6 @@ export function App() {
                         onUndoAdd={handleUndoQueueAddition}
                         onPlayNow={handlePlayNow}
                         playback={roomData?.playback}
-                        onOpenConfig={() => setIsConfigOpen(true)}
                       />
                     </div>
 
@@ -1183,7 +1178,6 @@ export function App() {
                         onUndoAdd={handleUndoQueueAddition}
                         onPlayNow={handlePlayNow}
                         playback={roomData?.playback}
-                        onOpenConfig={() => setIsConfigOpen(true)}
                       />
                     ) : (
                       <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
@@ -1229,7 +1223,6 @@ export function App() {
                       onUndoAdd={handleUndoQueueAddition}
                       onPlayNow={handlePlayNow}
                       playback={roomData?.playback}
-                      onOpenConfig={() => setIsConfigOpen(true)}
                     />
                   </div>
                   <div className="flex-1 min-h-0 overflow-hidden">
@@ -1276,11 +1269,6 @@ export function App() {
         isOpen={isQROpen}
         roomId={currentRoomId}
         onClose={() => setIsQROpen(false)}
-      />
-
-      <ConfigModal
-        isOpen={isConfigOpen}
-        onClose={() => setIsConfigOpen(false)}
       />
 
       <AppDialog

@@ -68,7 +68,6 @@ export const SongSearch = ({
   playback,
   queueSlotsUsed = 0,
   queueLimit = 1,
-  onOpenConfig,
   onBack
 }) => {
   const { user } = useAuth();
@@ -320,7 +319,7 @@ export const SongSearch = ({
 
     try {
       // Use a fresh shared cache entry even when the API key is unavailable.
-      const apiKey = localStorage.getItem("yt_api_key") || import.meta.env.VITE_YOUTUBE_API_KEY;
+      const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY || "";
       setIsSearching(true);
       setSearchError("");
       const results = await searchYouTubeAPI(query, apiKey, includeKaraokeKeyword);
@@ -648,17 +647,7 @@ export const SongSearch = ({
           {searchError && (
             <div className="p-2.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-300 mb-2 flex items-start gap-2 flex-shrink-0">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p>{searchError}</p>
-                {searchError.includes("tìm bài hát") && (
-                  <button
-                    onClick={onOpenConfig}
-                    className="text-red-400 underline font-semibold mt-1 block"
-                  >
-                    Mở cài đặt tìm bài hát
-                  </button>
-                )}
-              </div>
+              <p className="flex-1">{searchError}</p>
             </div>
           )}
 

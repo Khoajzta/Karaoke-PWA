@@ -22,52 +22,16 @@ import {
   onDisconnect 
 } from "firebase/database";
 
-// Load configuration from env or localStorage (ENV always takes priority)
-export const getStoredFirebaseConfig = () => {
-  const envApiKey = (import.meta.env.VITE_FIREBASE_API_KEY || "").trim();
-  const envDbUrl = (import.meta.env.VITE_FIREBASE_DATABASE_URL || "").trim().replace(/\/+$/, "");
-
-  if (envApiKey && envDbUrl) {
-    return {
-      apiKey: envApiKey,
-      authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "").trim(),
-      databaseURL: envDbUrl,
-      projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID || "").trim(),
-      storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "").trim(),
-      messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "").trim(),
-      appId: (import.meta.env.VITE_FIREBASE_APP_ID || "").trim()
-    };
-  }
-
-  const local = localStorage.getItem("firebase_config");
-  if (local) {
-    try {
-      const parsed = JSON.parse(local);
-      if (parsed.apiKey && parsed.databaseURL) {
-        return parsed;
-      }
-    } catch (e) {
-      console.error("Failed to parse stored firebase config", e);
-    }
-  }
-
-  return {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
-  };
+// Firebase web configuration is fixed at build time; it is not editable from the UI.
+const config = {
+  apiKey: (import.meta.env.VITE_FIREBASE_API_KEY || "").trim(),
+  authDomain: (import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "").trim(),
+  databaseURL: (import.meta.env.VITE_FIREBASE_DATABASE_URL || "").trim().replace(/\/+$/, ""),
+  projectId: (import.meta.env.VITE_FIREBASE_PROJECT_ID || "").trim(),
+  storageBucket: (import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "").trim(),
+  messagingSenderId: (import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "").trim(),
+  appId: (import.meta.env.VITE_FIREBASE_APP_ID || "").trim()
 };
-
-export const saveFirebaseConfig = (config) => {
-  localStorage.setItem("firebase_config", JSON.stringify(config));
-  window.location.reload();
-};
-
-const config = getStoredFirebaseConfig();
 
 // Check if config is present
 export const isFirebaseConfigured = Boolean(

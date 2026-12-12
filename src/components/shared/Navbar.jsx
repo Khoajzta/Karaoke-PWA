@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { 
   Mic2, 
-  Settings, 
   LogOut, 
   User, 
   QrCode, 
@@ -21,7 +20,6 @@ export const Navbar = ({
   isHost, 
   isRoomOwner = false,
   ownerUid,
-  onOpenConfig, 
   onOpenQR, 
   onLeaveRoom,
   onLogout,
@@ -314,15 +312,6 @@ export const Navbar = ({
             </button>
           )}
 
-          {/* Settings */}
-          <button
-            onClick={onOpenConfig}
-            aria-label="Cài đặt Firebase và YouTube"
-            title="Cài đặt Firebase & YouTube Key"
-            className="w-9 h-9 sm:w-auto sm:h-9 sm:px-2 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition border border-slate-700/60"
-          >
-            <Settings className="w-3.5 h-3.5" />
-          </button>
         </div>
       </div>
     </header>

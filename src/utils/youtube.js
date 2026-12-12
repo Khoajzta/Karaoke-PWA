@@ -98,18 +98,8 @@ export const fetchYouTubeOEmbed = async (videoId) => {
     authorName: "YouTube"
   };
 
-  // 1. Try YouTube Data API v3 if API key is present
-  let apiKey = "";
-  try {
-    if (typeof localStorage !== "undefined") {
-      apiKey = localStorage.getItem("yt_api_key") || "";
-    }
-    if (!apiKey && typeof import.meta !== "undefined" && import.meta.env) {
-      apiKey = import.meta.env.VITE_YOUTUBE_API_KEY || "";
-    }
-  } catch (e) {
-    apiKey = "";
-  }
+  // 1. Try YouTube Data API v3 using the app's configured key.
+  const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY || "";
   if (apiKey) {
     try {
       const res = await fetch(
@@ -186,7 +176,7 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
   }
 
   if (!apiKey) {
-    throw new Error("Tính năng tìm bài hát chưa được bật. Bạn vẫn có thể dán link YouTube để thêm bài hát.");
+    throw new Error("Tìm kiếm theo tên hiện chưa được bật. Bạn vẫn có thể dán link YouTube để thêm bài hát.");
   }
 
   const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=15&q=${encodeURIComponent(

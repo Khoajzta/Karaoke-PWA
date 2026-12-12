@@ -10,10 +10,7 @@ import {
   VolumeX,
   Maximize2,
   Minimize2,
-  Smartphone,
-  Users,
-  Minus,
-  Plus
+  Smartphone
 } from "lucide-react";
 import { rtdb, ref, update, getServerTime } from "../../../firebase";
 import { getFastestPlaybackTarget } from "../../../utils/playbackSync";
@@ -25,8 +22,8 @@ export const HostControls = ({
   playback,
   peerPositions = {},
   onNextSong,
-  queueLimit = 1,
-  onQueueLimitChange,
+  isFullscreen = false,
+  onToggleFullscreen,
   playerRef
 }) => {
   const [currentTime, setCurrentTime] = useState(0);
@@ -177,6 +174,7 @@ export const HostControls = ({
   const hasVideo = Boolean(playback?.videoId);
   const displayedTime = scrubValue ?? currentTime;
   const sliderMax = duration > 0 ? duration : Math.max(currentTime + 60, 300);
+  const progressPercent = duration > 0 ? Math.min(100, Math.max(0, (displayedTime / duration) * 100)) : 0;
   const commitScrub = () => {
     if (scrubValue === null) return;
     handleSeek(scrubValue);
@@ -187,10 +185,10 @@ export const HostControls = ({
   const isMemberMuted = Boolean(playback?.memberMuted);
 
   return (
-    <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl flex flex-col gap-3">
+    <div className="ambient-card flex flex-col gap-3 rounded-2xl p-3 shadow-xl sm:p-4">
       {/* Top row: Progress bar */}
-      <div className="flex items-center gap-3">
-        <span className="font-mono text-xs text-red-400 w-10 text-right">
+      <div className="flex items-center gap-2 sm:gap-3">
+        <span className="w-9 text-right font-mono text-[10px] text-rose-300 sm:w-10 sm:text-xs">
           {formatTime(displayedTime)}
         </span>
         <input
@@ -205,58 +203,32 @@ export const HostControls = ({
           onPointerUp={commitScrub}
           onKeyUp={commitScrub}
           onBlur={commitScrub}
-          className="flex-1 accent-red-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer"
+          className="media-seek h-1.5 min-w-16 flex-1 cursor-pointer accent-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ background: `linear-gradient(to right, #FF4D6D 0%, #FF4D6D ${progressPercent}%, rgba(255,255,255,0.14) ${progressPercent}%, rgba(255,255,255,0.14) 100%)` }}
         />
-        <span className="font-mono text-xs text-slate-400 w-10">
+        <span className="w-9 font-mono text-[10px] text-slate-400 sm:w-10 sm:text-xs">
           {formatTime(duration)}
         </span>
         <button
           onClick={handleForceResync}
+          aria-label="Đồng bộ thời gian"
           title="Căn lại video trên tất cả điện thoại"
-          className="min-h-9 px-2.5 py-1 text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg flex items-center gap-1 transition whitespace-nowrap"
+          className="flex min-h-9 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-slate-300 transition-all duration-200 hover:bg-white/10 sm:px-2.5 sm:text-[11px]"
         >
           <RotateCcw className="w-3 h-3 text-emerald-400" />
           <span>Đồng bộ thời gian</span>
         </button>
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2 text-xs text-slate-300">
-          <Users className="h-4 w-4 flex-shrink-0 text-red-400" />
-          <span className="truncate">Giới hạn bài đang chờ mỗi người</span>
-        </div>
-        <div className="flex flex-shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onQueueLimitChange?.(queueLimit - 1)}
-            disabled={queueLimit <= 1}
-            aria-label="Giảm giới hạn bài chờ mỗi người"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-          <span className="min-w-16 text-center text-xs font-bold text-white">{queueLimit} bài/người</span>
-          <button
-            type="button"
-            onClick={() => onQueueLimitChange?.(queueLimit + 1)}
-            disabled={queueLimit >= 20}
-            aria-label="Tăng giới hạn bài chờ mỗi người"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
-
       {/* Main Controls */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 sm:gap-2">
-        <div className="flex items-center justify-center gap-2 sm:gap-2">
+      <div className="flex flex-col items-stretch justify-between gap-2 2xl:flex-row 2xl:items-center">
+        <div className="flex flex-shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-white/5 bg-slate-950/25 p-1 sm:gap-2">
           {/* Rewind 5s */}
           <button
             onClick={() => handleSeek(currentTime - 5)}
             aria-label="Lùi 5 giây"
             disabled={!hasVideo}
-            className="w-10 h-10 sm:w-auto sm:h-auto p-2 sm:p-2.5 flex items-center justify-center text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700 rounded-xl transition disabled:opacity-40 disabled:pointer-events-none"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/5 bg-white/5 p-2 text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50"
             title="Lùi 5 giây"
           >
             <Rewind className="w-4 h-4" />
@@ -268,20 +240,20 @@ export const HostControls = ({
               onClick={handlePause}
               aria-label="Tạm dừng"
               disabled={!hasVideo}
-              className="min-h-10 flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 transition active:scale-95 text-xs sm:text-sm disabled:opacity-40 disabled:pointer-events-none"
+              className="flex min-h-10 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-amber-400/20 transition-all duration-200 hover:bg-amber-300 active:scale-95 disabled:pointer-events-none disabled:opacity-60 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
             >
               <Pause className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
-              <span>Tạm dừng</span>
+              <span className="whitespace-nowrap">Tạm dừng</span>
             </button>
           ) : (
             <button
               onClick={handlePlay}
               aria-label="Phát nhạc"
               disabled={!hasVideo}
-              className="min-h-10 flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2 sm:py-2.5 bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600 text-white font-bold rounded-xl shadow-lg shadow-red-500/25 transition active:scale-95 text-xs sm:text-sm disabled:opacity-40 disabled:pointer-events-none"
+              className="flex min-h-10 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#FF4D6D] to-rose-500 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-rose-500/25 transition-all duration-200 hover:brightness-110 active:scale-95 disabled:pointer-events-none disabled:opacity-60 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
             >
               <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
-              <span>Phát nhạc</span>
+              <span className="whitespace-nowrap">Phát nhạc</span>
             </button>
           )}
 
@@ -290,33 +262,58 @@ export const HostControls = ({
             onClick={() => handleSeek(currentTime + 5)}
             aria-label="Tiến 5 giây"
             disabled={!hasVideo}
-            className="w-10 h-10 sm:w-auto sm:h-auto p-2 sm:p-2.5 flex items-center justify-center text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700 rounded-xl transition disabled:opacity-40 disabled:pointer-events-none"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/5 bg-white/5 p-2 text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50"
             title="Tới 5 giây"
           >
             <FastForward className="w-4 h-4" />
           </button>
+          <button
+            onClick={() => onNextSong?.()}
+            aria-label="Qua bài tiếp theo"
+            title="Qua bài tiếp theo"
+            className="flex min-h-10 flex-shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-xs font-semibold text-rose-300 transition-all duration-200 hover:bg-white/10 active:scale-95 sm:px-3 sm:py-2.5 sm:text-sm"
+          >
+            <span className="whitespace-nowrap">Qua bài</span>
+            <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+          </button>
         </div>
 
-        <div className="flex items-center justify-center gap-2 sm:gap-2">
+        <div className={`grid w-full max-w-full items-stretch gap-2 rounded-2xl border border-white/5 bg-slate-950/25 p-1.5 ${
+          isFullscreen ? "grid-cols-2 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3"
+        } 2xl:min-w-0 2xl:flex-1`}>
+          {!isFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              disabled={!hasVideo}
+              aria-label="Mở video toàn màn hình"
+              title="Mở video toàn màn hình"
+              className="flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-1.5 py-2 text-[10px] font-semibold text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50 sm:px-2.5 sm:text-xs"
+            >
+              <Maximize2 className="h-4 w-4 text-rose-300" />
+              <span className="whitespace-nowrap">Toàn màn hình</span>
+            </button>
+          )}
           {/* Host Remote Mute/Unmute for Member devices */}
           <button
             onClick={handleToggleMemberMute}
+            aria-label={isMemberMuted ? "Bật âm thanh trên thiết bị thành viên" : "Tắt âm thanh trên thiết bị thành viên"}
             title={isMemberMuted ? "Bấm để bật tiếng trên tất cả điện thoại" : "Bấm để tắt tiếng trên tất cả điện thoại"}
-            className={`min-h-10 flex items-center justify-center gap-1 px-3 sm:px-3 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition active:scale-95 border ${
+            className={`flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 py-2 text-[10px] font-bold transition-all duration-200 active:scale-95 sm:px-2.5 sm:py-2.5 sm:text-xs ${
               isMemberMuted
                 ? "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
-                : "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
+                : "bg-white/5 hover:bg-white/10 text-slate-300 border-white/10"
             }`}
           >
             {isMemberMuted ? (
               <>
                 <VolumeX className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" />
-                <span className="hidden sm:inline">Âm thanh đang tắt</span>
+                <span className="whitespace-nowrap">Âm thanh tắt</span>
               </>
             ) : (
               <>
                 <Volume2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400" />
-                <span className="hidden sm:inline">Âm thanh đang bật</span>
+                <span className="whitespace-nowrap">Âm thanh bật</span>
               </>
             )}
           </button>
@@ -324,35 +321,30 @@ export const HostControls = ({
           {/* Host Remote Fullscreen Command for Member devices */}
           <button
             onClick={handleToggleMemberFullscreen}
+            aria-label={isMemberFs ? "Thu nhỏ trên thiết bị thành viên" : "Phóng to trên thiết bị thành viên"}
             title={isMemberFs ? "Bấm để thu nhỏ màn hình trên tất cả điện thoại" : "Bấm để phóng to màn hình trên tất cả điện thoại"}
-            className={`min-h-10 flex items-center justify-center gap-1 px-3 sm:px-3 py-2 sm:py-2.5 rounded-xl text-xs font-bold transition active:scale-95 border ${
+            className={`flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 py-2 text-[10px] font-bold transition-all duration-200 active:scale-95 sm:px-2.5 sm:py-2.5 sm:text-xs ${
+              isFullscreen ? "w-full" : "col-span-2 mx-auto w-1/2 sm:col-span-1 sm:w-full"
+            } ${
               isMemberFs
                 ? "bg-red-500 text-white border-red-400 shadow-lg shadow-red-500/30"
-                : "bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700"
+                : "bg-white/5 hover:bg-white/10 text-slate-300 border-white/10"
             }`}
           >
-            <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-400" />
+            <Smartphone className="h-3.5 w-3.5 flex-shrink-0 text-red-400" />
             {isMemberFs ? (
               <>
-                <Minimize2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                <span className="hidden sm:inline">Thu nhỏ màn hình</span>
+                <Minimize2 className="h-3 w-3 flex-shrink-0" />
+                <span className="whitespace-nowrap">Thu nhỏ</span>
               </>
             ) : (
               <>
-                <Maximize2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                <span className="hidden sm:inline">Phóng to màn hình</span>
+                <Maximize2 className="h-3 w-3 flex-shrink-0" />
+                <span className="whitespace-nowrap">Phóng to</span>
               </>
             )}
           </button>
 
-          {/* Skip to Next Song */}
-          <button
-            onClick={() => onNextSong?.()}
-            className="min-h-10 flex items-center justify-center gap-1 px-3 sm:px-4 py-2 sm:py-2.5 bg-slate-800 hover:bg-slate-700 text-red-400 hover:text-red-300 font-semibold rounded-xl border border-slate-700 transition active:scale-95 text-xs sm:text-sm"
-          >
-            <span>Qua bài</span>
-            <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-          </button>
         </div>
       </div>
     </div>

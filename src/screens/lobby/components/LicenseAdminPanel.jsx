@@ -32,7 +32,6 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
   const [generating, setGenerating] = useState(false);
   const [generatedCodes, setGeneratedCodes] = useState([]);
   const [search, setSearch] = useState("");
-  const [exactKeyHash, setExactKeyHash] = useState("");
   const [feedback, setFeedback] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -49,33 +48,13 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
     });
   }, [open, isLicenseAdmin]);
 
-  useEffect(() => {
-    const isFormattedKey = /^(?:[A-Z0-9]{5}-){3}[A-Z0-9]{5}$/i.test(search.trim());
-    if (!isFormattedKey) {
-      setExactKeyHash("");
-      return undefined;
-    }
-
-    let cancelled = false;
-    hashLicenseKey(search).then((hash) => {
-      if (!cancelled) setExactKeyHash(hash);
-    }).catch(() => {
-      if (!cancelled) setExactKeyHash("");
-    });
-    return () => { cancelled = true; };
-  }, [search]);
-
   const rows = useMemo(() => {
     const query = search.trim().toLowerCase();
     return Object.entries(records)
       .map(([keyHash, record]) => ({ keyHash, ...record }))
-      .filter((record) => exactKeyHash
-        ? record.keyHash === exactKeyHash
-        : !query ||
-        record.keyHash.toLowerCase().includes(query) ||
-        String(record.uid || "").toLowerCase().includes(query))
+      .filter((record) => !query || String(record.uid || "").toLowerCase().includes(query))
       .sort((a, b) => Number(b.redeemedAt || 0) - Number(a.redeemedAt || 0));
-  }, [exactKeyHash, records, search]);
+  }, [records, search]);
 
   if (!open || !isLicenseAdmin) return null;
 
@@ -154,9 +133,9 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
   const now = Date.now();
 
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-slate-950/90 p-3 backdrop-blur-sm sm:p-6" role="dialog" aria-modal="true" aria-labelledby="license-admin-title">
-      <div className="mx-auto my-2 max-w-5xl overflow-hidden rounded-3xl border border-slate-700 bg-slate-900 shadow-2xl sm:my-6">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-800 px-4 py-4 sm:px-6">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-hidden bg-slate-950/90 p-2 backdrop-blur-sm sm:p-3 md:p-4" role="dialog" aria-modal="true" aria-labelledby="license-admin-title">
+      <div className="flex h-[calc(100dvh-1rem)] w-full max-w-[1800px] flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl sm:h-[calc(100dvh-1.5rem)] sm:rounded-3xl md:h-[calc(100dvh-2rem)]">
+        <div className="flex flex-shrink-0 items-start justify-between gap-4 border-b border-slate-800 px-4 py-4 sm:px-6">
           <div>
             <div className="flex items-center gap-2 text-amber-300">
               <KeyRound className="h-5 w-5" />
@@ -169,8 +148,8 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
           </button>
         </div>
 
-        <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.2fr)]">
-          <section className="space-y-4">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto p-4 sm:p-6 lg:grid-cols-[minmax(300px,0.8fr)_minmax(0,1.2fr)] lg:overflow-hidden xl:grid-cols-[minmax(340px,0.8fr)_minmax(0,1.5fr)]">
+          <section className="space-y-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
             <div>
               <h3 className="text-sm font-bold text-white">Tạo license key</h3>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">Key gốc chỉ xuất hiện sau khi tạo. Sao chép và lưu lại; hệ thống chỉ lưu bản băm.</p>
@@ -210,23 +189,23 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
             {feedback && <p className="text-xs leading-relaxed text-slate-300" role="status">{feedback}</p>}
           </section>
 
-          <section className="min-w-0">
+          <section className="flex min-w-0 flex-col lg:min-h-0">
             <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
               <div>
                 <h3 className="text-sm font-bold text-white">Danh sách key</h3>
                 <p className="mt-1 text-xs text-slate-400">{loading ? "Đang tải..." : `${rows.length} license`}</p>
               </div>
-              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo UID, hash hoặc key" aria-label="Tìm license" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-red-500 focus:outline-none sm:max-w-64" />
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo UID" aria-label="Tìm license theo UID" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-red-500 focus:outline-none sm:max-w-72" />
             </div>
 
-            <div className="max-h-[55vh] overflow-auto rounded-2xl border border-slate-800">
-              <table className="w-full min-w-[620px] border-collapse text-left text-xs">
+            <div className="max-h-[55dvh] overflow-auto rounded-2xl border border-slate-800 lg:min-h-0 lg:max-h-none lg:flex-1">
+              <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-xs">
                 <thead className="sticky top-0 bg-slate-950 text-[10px] uppercase tracking-wide text-slate-500">
                   <tr>
-                    <th className="px-3 py-2.5 font-semibold">Key hash</th>
-                    <th className="px-3 py-2.5 font-semibold">Gói / trạng thái</th>
-                    <th className="px-3 py-2.5 font-semibold">Tài khoản / hết hạn</th>
-                    <th className="px-3 py-2.5 text-right font-semibold">Thao tác</th>
+                    <th className="w-[18%] px-3 py-2.5 font-semibold">Gói / trạng thái</th>
+                    <th className="w-[22%] px-3 py-2.5 font-semibold">Tên tài khoản</th>
+                    <th className="w-[42%] min-w-[320px] px-3 py-2.5 font-semibold">UID / hết hạn</th>
+                    <th className="w-[18%] px-3 py-2.5 text-right font-semibold">Thao tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/80">
@@ -238,16 +217,20 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
                     const revoked = Boolean(record.revokedAt);
                     return (
                       <tr key={record.keyHash} className="align-top text-slate-300">
-                        <td className="px-3 py-3 font-mono text-[10px] text-slate-400" title={record.keyHash}>{record.keyHash.slice(0, 14)}…</td>
-                        <td className="px-3 py-3">
+                        <td className="w-[18%] px-3 py-3">
                           <div className="font-semibold text-white">{record.months} tháng</div>
                           <div className={`mt-1 ${revoked ? "text-rose-300" : status === "Đang hoạt động" ? "text-emerald-300" : "text-slate-400"}`}>{status}</div>
                         </td>
-                        <td className="max-w-44 break-all px-3 py-3 text-[10px] text-slate-400">
-                          <div>{record.uid || "—"}</div>
+                        <td className="w-[22%] px-3 py-3 font-medium text-slate-200">
+                          <div className="truncate" title={record.displayName || (record.uid ? "Tên sẽ đồng bộ khi người dùng đăng nhập lại" : "Chưa kích hoạt")}>
+                            {record.displayName || (record.uid ? "Chưa đồng bộ tên" : "—")}
+                          </div>
+                        </td>
+                        <td className="w-[42%] min-w-[320px] break-all px-3 py-3 text-xs text-slate-300">
+                          <div className="font-mono">{record.uid || "—"}</div>
                           {record.expiresAt && <div className="mt-1">{new Date(record.expiresAt).toLocaleDateString("vi-VN")}</div>}
                         </td>
-                        <td className="px-3 py-3 text-right">
+                        <td className="w-[18%] px-3 py-3 text-right">
                           {revoked ? (
                             <button type="button" onClick={() => handleRestore(record)} title="Khôi phục key" aria-label="Khôi phục key" className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 px-2 py-1.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/10">
                               <RotateCcw className="h-3 w-3" /> Khôi phục

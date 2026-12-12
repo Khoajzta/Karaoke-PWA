@@ -25,13 +25,8 @@ import { AppDialog } from "./components/shared/AppDialog";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { isRoomHost, isRoomOwner as checkRoomOwner } from "./utils/roomRoles";
 import { 
-  Sparkles, 
-  QrCode, 
-  Users, 
   Search, 
   ListMusic, 
-  Tv, 
-  Smartphone,
   AlertTriangle,
   Loader2,
   RefreshCw,
@@ -70,6 +65,7 @@ const getQueueItems = (room) => {
 export function App() {
   const { user, loading: authLoading, isConfigured, logout } = useAuth();
   const hostPlayerRef = useRef(null);
+  const hostFullscreenToggleRef = useRef(null);
   const pendingAdvanceRequestsRef = useRef(new Set());
 
   // App Navigation & Room State
@@ -125,8 +121,8 @@ export function App() {
   });
 
   // Mobile Tab switch for Member and Host
-  const [mobileTab, setMobileTab] = useState("queue"); // 'queue' | 'search' | 'qr'
-  const [hostMobileTab, setHostMobileTab] = useState("queue"); // 'queue' | 'search' | 'info'
+  const [mobileTab, setMobileTab] = useState("queue"); // 'queue' | 'search'
+  const [hostMobileTab, setHostMobileTab] = useState("queue"); // 'queue' | 'search'
 
   // Keep a shared-room link pending until anonymous guests provide a room name.
   const [urlRoomCode, setUrlRoomCode] = useState("");
@@ -827,7 +823,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-red-500 selection:text-white">
+    <div className="app-shell min-h-screen text-slate-100 flex flex-col font-sans selection:bg-rose-500 selection:text-white">
       {/* Top Navigation: Hidden when player is in fullscreen mode */}
       {!isPlayerFullscreen && (
         <Navbar
@@ -914,7 +910,7 @@ export function App() {
               <div className="flex flex-col flex-1 pb-16 lg:pb-0">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-start">
                   {/* Left Column (Desktop 8 cols, Mobile 1 col): Player, Controls & Mobile Tabs */}
-                  <div className="lg:col-span-8 flex flex-col space-y-4">
+                  <div className="lg:col-span-8 flex flex-col space-y-3">
                     <ErrorBoundary>
                       <KaraokePlayer
                         roomId={currentRoomId}
@@ -926,6 +922,7 @@ export function App() {
                         nextSongTitle={queueItems[0]?.title}
                         onSongEnd={handleNextSong}
                         onFullscreenChange={setIsPlayerFullscreen}
+                        fullscreenToggleRef={hostFullscreenToggleRef}
                         isMobileSearchOpen={hostMobileTab === "search"}
                       />
                     </ErrorBoundary>
@@ -935,8 +932,8 @@ export function App() {
                       playback={roomData?.playback}
                       peerPositions={roomData?.members}
                       onNextSong={handleNextSong}
-                      queueLimit={maxSongsPerMember}
-                      onQueueLimitChange={handleSetQueueLimit}
+                      isFullscreen={isPlayerFullscreen}
+                      onToggleFullscreen={() => hostFullscreenToggleRef.current?.()}
                       playerRef={hostPlayerRef}
                     />
 
@@ -966,17 +963,6 @@ export function App() {
                         <span>Tìm bài mới</span>
                       </button>
 
-                      <button
-                        onClick={() => setHostMobileTab("info")}
-                        className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition ${
-                          hostMobileTab === "info"
-                            ? "bg-red-500 text-white shadow-md shadow-red-500/25"
-                            : "text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        <QrCode className="w-4 h-4" />
-                        <span>Mã QR</span>
-                      </button>
                     </div>
 
                     {/* Mobile Tab Content for Host (<lg only) */}
@@ -986,6 +972,7 @@ export function App() {
                           queueItems={queueItems}
                           isHost={true}
                           queueLimit={maxSongsPerMember}
+                          onQueueLimitChange={handleSetQueueLimit}
                           onReorder={handleReorderQueue}
                           onPlayNow={handlePlayNow}
                           onRemove={handleRemoveFromQueue}
@@ -1005,73 +992,14 @@ export function App() {
                         />
                       )}
 
-                      {hostMobileTab === "info" && (
-                        <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
-                              <Users className="w-5 h-5" />
-                            </div>
-                            <div>
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs text-slate-400">Mã phòng:</span>
-                                <span className="font-mono text-red-400 font-bold text-base">{currentRoomId}</span>
-                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-semibold flex items-center gap-1">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                                  {memberCount} người đang có mặt
-                                </span>
-                              </div>
-                              <div className="text-xs text-slate-400 mt-1">
-                                Quét mã QR hoặc chia sẻ liên kết để bạn bè cùng hát và chọn bài
-                              </div>
-                            </div>
-                          </div>
-
-                          <button
-                            onClick={() => setIsQROpen(true)}
-                            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600 text-white rounded-xl font-bold transition text-xs shadow-lg shadow-red-500/25"
-                          >
-                            <QrCode className="w-4 h-4" />
-                            <span>Mở mã QR toàn màn hình</span>
-                          </button>
-                        </div>
-                      )}
                     </div>
 
-                    {/* Room Info & QR Banner on Host Screen (Desktop only >= lg) */}
-                    <div className="hidden lg:flex bg-slate-900/60 border border-slate-800 rounded-2xl p-4 items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
-                          <Users className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs text-slate-400">Phòng:</span>
-                            <span className="font-mono text-red-400 font-bold">{currentRoomId}</span>
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-semibold flex items-center gap-1">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                              {memberCount} người trong phòng
-                            </span>
-                          </div>
-                          <div className="text-xs text-slate-400 mt-1">
-                            Quét mã QR hoặc nhập mã để bạn bè cùng hát và thêm bài
-                          </div>
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={() => setIsQROpen(true)}
-                        className="flex items-center gap-2 px-4 py-2 bg-red-500/20 hover:bg-red-500 text-red-300 hover:text-white rounded-xl border border-red-500/30 transition text-xs font-semibold"
-                      >
-                        <QrCode className="w-4 h-4" />
-                        <span>Xem mã QR chi tiết</span>
-                      </button>
-                    </div>
                   </div>
 
                   {/* Right 30% (4 columns): Search & Queue for Host (Desktop only >= lg) */}
                   <div className="hidden lg:flex lg:col-span-4 flex-col space-y-4 h-[calc(100vh-100px)] sticky top-16">
                     {/* Search Section */}
-                    <div className="flex-1 min-h-0 overflow-hidden">
+                    <div className="min-h-0 flex-[2] overflow-hidden">
                       <SongSearch
                         isHost={true}
                         queueSlotsUsed={queueSlotsUsed}
@@ -1084,11 +1012,12 @@ export function App() {
                     </div>
 
                     {/* Drag & Drop Queue Section */}
-                    <div className="flex-1 min-h-0 overflow-hidden">
+                    <div className="flex-1 min-h-0 overflow-visible">
                       <QueueList
                         queueItems={queueItems}
                         isHost={true}
                         queueLimit={maxSongsPerMember}
+                        onQueueLimitChange={handleSetQueueLimit}
                         onReorder={handleReorderQueue}
                         onPlayNow={handlePlayNow}
                         onRemove={handleRemoveFromQueue}
@@ -1143,17 +1072,6 @@ export function App() {
                         <span>Tìm bài mới</span>
                       </button>
 
-                      <button
-                        onClick={() => setMobileTab("qr")}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
-                          mobileTab === "qr"
-                            ? "bg-red-500 text-white shadow-md"
-                            : "text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        <QrCode className="w-4 h-4" />
-                        <span>Mã QR</span>
-                      </button>
                     </div>
                   </div>
 
@@ -1179,42 +1097,13 @@ export function App() {
                         onPlayNow={handlePlayNow}
                         playback={roomData?.playback}
                       />
-                    ) : (
-                      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400">
-                            <Users className="w-5 h-5" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-xs text-slate-400">Mã phòng:</span>
-                              <span className="font-mono text-red-400 font-bold text-base">{currentRoomId}</span>
-                              <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-semibold">
-                                {memberCount} người đang có mặt
-                              </span>
-                            </div>
-                            <div className="text-xs text-slate-400 mt-1">
-                              Chia sẻ mã QR hoặc liên kết phòng với bạn bè.
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setIsQROpen(true)}
-                          className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600 text-white rounded-xl font-bold transition text-xs shadow-lg shadow-red-500/25"
-                        >
-                          <QrCode className="w-4 h-4" />
-                          <span>Mở mã QR phòng</span>
-                        </button>
-                      </div>
-                    )}
+                    ) : null}
                   </div>
                 </div>
 
                 {/* Right on PC (>=lg): Both Search & Queue */}
                 <div className="hidden lg:flex lg:col-span-4 flex-col space-y-4 h-[calc(100vh-100px)] sticky top-16">
-                  <div className="flex-1 min-h-0 overflow-hidden">
+                  <div className="min-h-0 flex-[2] overflow-hidden">
                     <SongSearch
                       isHost={false}
                       queueSlotsUsed={queueSlotsUsed}

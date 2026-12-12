@@ -52,8 +52,17 @@ export const LicenseProvider = ({ children }) => {
       for (const [keyHash] of entries) {
         const unsubscribeLicense = onValue(ref(rtdb, `licenseKeys/${keyHash}`), (licenseSnapshot) => {
           const record = licenseSnapshot.val();
-          if (record?.uid === user.uid) nextLicenses.set(keyHash, { ...record, keyHash });
-          else nextLicenses.delete(keyHash);
+          if (record?.uid === user.uid) {
+            nextLicenses.set(keyHash, { ...record, keyHash });
+            const displayName = user.displayName?.trim().slice(0, 100);
+            if (displayName && record.displayName !== displayName) {
+              set(ref(rtdb, `licenseKeys/${keyHash}/displayName`), displayName).catch((error) => {
+                console.warn("Không thể đồng bộ tên tài khoản với license:", error);
+              });
+            }
+          } else {
+            nextLicenses.delete(keyHash);
+          }
           if (!cancelled) {
             setLicenses(Array.from(nextLicenses.values()));
             setLoading(false);
@@ -81,7 +90,7 @@ export const LicenseProvider = ({ children }) => {
       unsubscribe();
       licenseUnsubscribers.forEach((unsubscribeLicense) => unsubscribeLicense());
     };
-  }, [user?.uid, user?.isAnonymous]);
+  }, [user?.uid, user?.isAnonymous, user?.displayName]);
 
   useEffect(() => {
     if (!user || user.isAnonymous || !rtdb) {
@@ -146,7 +155,8 @@ export const LicenseProvider = ({ children }) => {
         ...latestRecord,
         uid: user.uid,
         redeemedAt,
-        expiresAt: addLicenseMonths(redeemedAt, months)
+        expiresAt: addLicenseMonths(redeemedAt, months),
+        ...(user.displayName?.trim() ? { displayName: user.displayName.trim().slice(0, 100) } : {})
       };
     });
 
@@ -169,7 +179,7 @@ export const LicenseProvider = ({ children }) => {
     await set(ref(rtdb, `userLicenses/${user.uid}/${keyHash}`), true);
     await refreshLicense();
     return { ...claimedRecord, keyHash };
-  }, [user?.uid, user?.isAnonymous, refreshLicense]);
+  }, [user?.uid, user?.isAnonymous, user?.displayName, refreshLicense]);
 
   const activeLicense = getActiveLicense(licenses, getServerTime());
 

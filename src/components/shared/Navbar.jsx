@@ -32,12 +32,12 @@ export const Navbar = ({
 }) => {
   const { user, logout } = useAuth();
   const [copied, setCopied] = useState(false);
+  const [uidCopied, setUidCopied] = useState(false);
   const [offsetMs, setOffsetMs] = useState(0);
   const [isMembersOpen, setIsMembersOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const accountActionsRef = useRef(null);
   const accountTriggerRef = useRef(null);
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 639px)").matches);
 
   useEffect(() => {
     if (!isAccountOpen) return undefined;
@@ -65,13 +65,6 @@ export const Navbar = ({
     return unsub;
   }, []);
 
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 639px)");
-    const updateViewport = () => setIsMobile(media.matches);
-    media.addEventListener("change", updateViewport);
-    return () => media.removeEventListener("change", updateViewport);
-  }, []);
-
   const handleCopyRoom = () => {
     if (!roomId) return;
     const url = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
@@ -80,13 +73,41 @@ export const Navbar = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleCopyUid = async () => {
+    if (!user?.uid) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(user.uid);
+      } else {
+        const temporaryInput = document.createElement("textarea");
+        temporaryInput.value = user.uid;
+        temporaryInput.setAttribute("readonly", "");
+        temporaryInput.style.position = "fixed";
+        temporaryInput.style.opacity = "0";
+        document.body.appendChild(temporaryInput);
+        let didCopy = false;
+        try {
+          temporaryInput.select();
+          didCopy = document.execCommand("copy");
+        } finally {
+          temporaryInput.remove();
+        }
+        if (!didCopy) throw new Error("Clipboard copy was not available");
+      }
+      setUidCopied(true);
+      window.setTimeout(() => setUidCopied(false), 2000);
+    } catch (error) {
+      console.error("Không thể sao chép UID:", error);
+    }
+  };
+
   const handleAccountLogout = () => {
     setIsAccountOpen(false);
     return (onLogout || logout)();
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-2 sm:px-4 py-1.5 sm:py-2.5">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-slate-900/60 px-2 py-1.5 backdrop-blur-md sm:px-4 sm:py-2.5">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-1 sm:gap-2">
 
         {/* Brand */}
@@ -103,10 +124,10 @@ export const Navbar = ({
 
         {/* Center: Room & Sync Info (if in room) */}
         {roomId && (
-          <div className={`flex items-center gap-1 sm:gap-2 min-w-0 ${isHost ? "flex-none justify-start sm:flex-1 sm:justify-center" : "flex-1 justify-center"}`}>
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-2">
             {/* Room code badge */}
-            <div className={`${isHost ? "hidden sm:flex" : "flex"} h-9 items-center gap-0.5 sm:gap-1 bg-slate-800/80 border border-slate-700/80 px-1 sm:px-2 rounded-xl text-xs min-w-0`}>
-              <span className="font-mono font-bold text-red-400 tracking-wider text-[11px] sm:text-xs truncate">#{roomId}</span>
+            <div className="flex h-9 min-w-0 items-center gap-0.5 rounded-xl border border-white/10 bg-white/5 px-1 text-xs sm:gap-1 sm:px-2">
+              <span className="truncate font-mono text-[11px] font-bold tracking-wider text-red-300 sm:text-xs">#{roomId}</span>
               <button
                 onClick={handleCopyRoom}
                 aria-label="Sao chép liên kết mời"
@@ -115,14 +136,14 @@ export const Navbar = ({
               >
                 {copied ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400" /> : <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
               </button>
-              {!isMobile && <button
+              <button
                 onClick={onOpenQR}
                 aria-label="Mở mã QR phòng"
                 title="Mã QR phòng"
                 className="w-8 h-8 sm:w-auto sm:h-auto sm:p-1 flex items-center justify-center hover:text-white text-slate-400 transition flex-shrink-0 rounded-lg hover:bg-slate-700/70"
               >
                 <QrCode className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-red-400" />
-              </button>}
+              </button>
             </div>
 
             {/* Member count badge */}
@@ -140,7 +161,7 @@ export const Navbar = ({
 
               {/* Dropdown members list */}
               {isMembersOpen && (
-                <div className="absolute top-full left-0 mt-2 w-56 max-w-[calc(100vw-1rem)] rounded-2xl border border-slate-700 bg-slate-900 p-3 shadow-2xl z-50 sm:left-auto sm:right-0 sm:w-64">
+                <div className="absolute top-full right-0 z-50 mt-2 w-56 max-w-[calc(100vw-1rem)] rounded-2xl border border-white/10 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-xl sm:w-64">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800 mb-2">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-white">
                       <Users className="w-3.5 h-3.5 text-red-400" />
@@ -279,11 +300,20 @@ export const Navbar = ({
                     <div className="px-3 py-2 text-xs text-slate-400 truncate border-b border-slate-800">
                       {user.displayName || "Khách"}
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyUid}
+                      title={user.uid}
+                      className="mt-2 w-full flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-slate-200 hover:bg-slate-800 transition"
+                    >
+                      {uidCopied ? <Check className="w-4 h-4 flex-shrink-0 text-emerald-400" /> : <Copy className="w-4 h-4 flex-shrink-0 text-slate-400" />}
+                      <span>{uidCopied ? "Đã sao chép UID" : "Sao chép UID"}</span>
+                    </button>
                     {!user.isAnonymous && (
                       <button
                         type="button"
                         onClick={handleAccountLogout}
-                        className="mt-2 w-full flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-rose-300 hover:bg-rose-500/10 transition"
+                        className="mt-1 w-full flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-xs font-semibold text-rose-300 hover:bg-rose-500/10 transition"
                       >
                         <LogOut className="w-4 h-4 flex-shrink-0" />
                         <span>{roomId ? isRoomOwner ? "Kết thúc phòng & đăng xuất" : "Rời phòng & đăng xuất" : "Đăng xuất"}</span>
@@ -308,7 +338,7 @@ export const Navbar = ({
               }`}
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>{isRoomOwner ? "Kết thúc phòng" : "Rời phòng"}</span>
+              <span className="hidden sm:inline">{isRoomOwner ? "Kết thúc phòng" : "Rời phòng"}</span>
             </button>
           )}
 

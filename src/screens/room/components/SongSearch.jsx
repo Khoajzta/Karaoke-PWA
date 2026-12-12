@@ -14,11 +14,20 @@ import {
   Mic,
   Heart,
   ChevronLeft,
-  Undo2
+  Undo2,
+  Music
 } from "lucide-react";
 import { extractYouTubeId, fetchYouTubeOEmbed, searchYouTubeAPI } from "../../../utils/youtube";
 import { useAuth } from "../../../context/AuthContext";
 import { useLocalFavorites } from "../../../hooks/useLocalFavorites";
+
+const POPULAR_KARAOKE_SEARCHES = [
+  "Như ngày hôm qua karaoke",
+  "Nơi này có anh karaoke",
+  "Duyên phận karaoke",
+  "Người lạ ơi karaoke",
+  "Nhạc bolero karaoke dễ hát"
+];
 
 const fetchYouTubeSuggestions = (query, signal) => new Promise((resolve, reject) => {
   const callbackName = `karaokeSuggestions_${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -501,7 +510,7 @@ export const SongSearch = ({
   };
 
   return (
-    <div className={`${onBack ? "mobile-search-screen" : ""} relative bg-slate-900/90 border border-slate-800 rounded-2xl md:rounded-3xl p-3 md:p-5 flex flex-col h-full shadow-xl overflow-hidden`}>
+    <div className={`${onBack ? "mobile-search-screen" : "ambient-card"} relative rounded-2xl p-3 md:rounded-3xl md:p-4 flex h-full flex-col shadow-xl overflow-hidden`}>
       {onBack && (
         <button
           type="button"
@@ -514,41 +523,45 @@ export const SongSearch = ({
         </button>
       )}
       {/* Tab Switcher */}
-      <div className="flex items-stretch gap-0.5 bg-slate-950 p-1 rounded-xl mb-3 border border-slate-800 flex-shrink-0 lg:gap-1 lg:p-1.5">
+      <div className="mb-3 flex flex-shrink-0 items-stretch gap-1 rounded-xl border border-white/10 bg-slate-950/50 p-1.5 lg:gap-1.5">
         <button
           onClick={() => setActiveTab("search")}
-          className={`flex-1 flex min-w-0 items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition lg:min-h-14 lg:flex-col lg:gap-1 lg:px-1.5 lg:py-2 ${
+          aria-label="Tìm kiếm bài hát"
+          className={`flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
             activeTab === "search"
-              ? "bg-slate-800 text-white shadow-md border border-slate-700/60"
-              : "text-slate-400 hover:text-white"
+              ? "border border-rose-300/15 bg-white/10 text-white shadow-sm"
+              : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
           }`}
         >
           <Search className="w-3.5 h-3.5" />
-          <span className="whitespace-nowrap lg:whitespace-normal lg:text-center lg:leading-tight">Tìm kiếm</span>
+          <span className="whitespace-nowrap text-center">Tìm kiếm</span>
         </button>
 
         <button
           onClick={() => setActiveTab("favorites")}
-          className={`flex-1 flex min-w-0 items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition lg:min-h-14 lg:flex-col lg:gap-1 lg:px-1.5 lg:py-2 ${
+          aria-label={`Bài hát yêu thích, ${favorites.length}`}
+          className={`flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
             activeTab === "favorites"
-              ? "bg-slate-800 text-white shadow-md border border-slate-700/60"
-              : "text-slate-400 hover:text-white"
+              ? "border border-rose-300/15 bg-white/10 text-white shadow-sm"
+              : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
           }`}
         >
           <Heart className="w-3.5 h-3.5" />
-          <span className="whitespace-nowrap lg:whitespace-normal lg:text-center lg:leading-tight">Yêu thích ({favorites.length})</span>
+          <span className="whitespace-nowrap text-center">Yêu thích ({favorites.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab("url")}
-          className={`flex-1 flex min-w-0 items-center justify-center gap-1.5 py-2 rounded-lg text-[10px] leading-4 md:text-xs font-semibold transition lg:min-h-14 lg:flex-col lg:gap-1 lg:px-1.5 lg:py-2 ${
+          aria-label="Dán liên kết YouTube"
+          title="Dán link YouTube"
+          className={`flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
             activeTab === "url"
-              ? "bg-slate-800 text-white shadow-md border border-slate-700/60"
-              : "text-slate-400 hover:text-white"
+              ? "border border-rose-300/15 bg-white/10 text-white shadow-sm"
+              : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
           }`}
         >
           <LinkIcon className="w-3.5 h-3.5" />
-          <span className="whitespace-nowrap lg:whitespace-normal lg:text-center lg:leading-tight">Dán Link YouTube</span>
+          <span className="whitespace-nowrap text-center">Dán link</span>
         </button>
       </div>
 
@@ -569,14 +582,21 @@ export const SongSearch = ({
                 aria-label="Tìm bài hát hoặc dán liên kết YouTube"
                 placeholder="Tên bài hát... hoặc dán link YouTube"
                 value={searchQuery}
-                onChange={(e) => { setSuggestionsDismissed(false); setSearchQuery(e.target.value); }}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-20 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                onChange={(e) => {
+                  searchRequestIdRef.current += 1;
+                  setIsSearching(false);
+                  setSuggestionsDismissed(false);
+                  setSearchQuery(e.target.value);
+                  setSearchResults([]);
+                  setSearchError("");
+                }}
+                className="w-full rounded-xl border border-white/10 bg-slate-950/70 py-2.5 pl-3 pr-20 text-xs text-white placeholder:text-slate-500 focus:border-rose-400 focus:outline-none"
               />
               <button
                 type="submit"
                 aria-label="Tìm kiếm"
                 disabled={isSearching || !searchQuery.trim()}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 p-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition disabled:opacity-40"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg bg-rose-500 p-2 text-white transition-all duration-200 hover:bg-rose-600 disabled:opacity-50"
               >
                 {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
               </button>
@@ -586,7 +606,7 @@ export const SongSearch = ({
                 disabled={isSearching || isFinalizingSpeech}
                 aria-label={isFinalizingSpeech ? "Đang xử lý tìm kiếm bằng giọng nói" : isListening ? "Dừng tìm kiếm bằng giọng nói" : "Tìm kiếm bằng giọng nói"}
                 title={isFinalizingSpeech ? "Đang xử lý" : isListening ? "Dừng nghe" : "Tìm kiếm bằng giọng nói"}
-                className={`absolute right-10 top-1/2 -translate-y-1/2 p-2 rounded-lg transition disabled:opacity-60 ${isListening && !isFinalizingSpeech ? "bg-red-500 text-white shadow-lg shadow-red-500/30" : "text-slate-400 hover:text-white"}`}
+                className={`absolute right-10 top-1/2 -translate-y-1/2 rounded-lg p-2 transition-all duration-200 disabled:opacity-60 ${isListening && !isFinalizingSpeech ? "bg-rose-500 text-white shadow-lg shadow-rose-500/30" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}
               >
                 {isListening && !isFinalizingSpeech && <span className="absolute inset-0 rounded-lg bg-red-400/50 animate-ping pointer-events-none" aria-hidden="true" />}
                 {isFinalizingSpeech ? <Loader2 className="relative z-10 w-3.5 h-3.5 animate-spin" /> : <Mic className="relative z-10 w-3.5 h-3.5" />}
@@ -653,10 +673,38 @@ export const SongSearch = ({
 
           {/* Results List */}
           <div className="flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pr-0.5 md:pr-1 min-h-0">
-            {searchResults.length === 0 && !isSearching && !searchError && (
-              <div className="text-center py-6 text-slate-500 text-xs">
-                <Sparkles className="w-8 h-8 mx-auto mb-2 opacity-30 text-red-400" />
-                <span>Nhập tên bài hát hoặc dán link YouTube</span>
+            {!searchQuery.trim() && searchResults.length === 0 && !isSearching && (
+              <div className="space-y-2 pb-2">
+                <div className="flex items-center gap-2 px-1 pb-1">
+                  <Sparkles className="h-4 w-4 text-amber-300" />
+                  <h4 className="text-xs font-bold text-slate-200">Bài hát gợi ý</h4>
+                  <span className="text-[10px] text-slate-500">Chạm để tìm ngay</span>
+                </div>
+                {POPULAR_KARAOKE_SEARCHES.map((title, index) => (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery(title);
+                      setSearchResults([]);
+                      handleSearch(null, title);
+                    }}
+                    className="group flex w-full items-center gap-3 rounded-xl border border-white/5 bg-white/[0.025] p-2.5 text-left transition-all duration-200 hover:border-rose-400/20 hover:bg-white/[0.06]"
+                  >
+                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-rose-500/20 to-violet-500/20 text-rose-300 ring-1 ring-white/5">
+                      <Music className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-300 group-hover:text-white">{title}</span>
+                    <span className="text-[10px] font-semibold text-slate-500">0{index + 1}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {searchQuery.trim() && searchResults.length === 0 && !isSearching && !searchError && (
+              <div className="py-6 text-center text-xs text-slate-500">
+                <Sparkles className="mx-auto mb-2 h-8 w-8 text-rose-400 opacity-30" />
+                <span>Chưa có kết quả phù hợp. Thử cách tìm khác nhé.</span>
               </div>
             )}
 

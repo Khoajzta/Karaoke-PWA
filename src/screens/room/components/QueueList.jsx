@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { 
   DndContext, 
   closestCenter, 
@@ -21,7 +21,8 @@ import {
   Play, 
   Music, 
   User, 
-  ListMusic 
+  ListMusic,
+  Settings2
 } from "lucide-react";
 
 // Individual Sortable Item Component
@@ -129,10 +130,14 @@ export const QueueList = ({
   queueItems = [],
   isHost,
   queueLimit = 1,
+  onQueueLimitChange,
   onReorder,
   onPlayNow,
   onRemove
 }) => {
+  const [isLimitOpen, setIsLimitOpen] = useState(false);
+  const limitSettingsId = useId();
+  const limitSettingsRef = useRef(null);
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -161,19 +166,76 @@ export const QueueList = ({
     }
   };
 
+  useEffect(() => {
+    if (!isLimitOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (!limitSettingsRef.current?.contains(event.target)) setIsLimitOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setIsLimitOpen(false);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isLimitOpen]);
+
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl md:rounded-3xl p-2.5 md:p-5 flex flex-col h-full shadow-xl">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <ListMusic className="w-5 h-5 text-red-400" />
-          <h3 className="font-bold text-base md:text-sm text-white">Danh Sách Chờ</h3>
-          <span className="text-sm md:text-xs bg-red-500/20 text-red-300 font-bold px-2 py-0.5 rounded-full border border-red-500/30">
+    <div className="ambient-card relative z-10 flex h-full flex-col rounded-2xl p-2.5 shadow-xl md:rounded-3xl md:p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <ListMusic className="h-5 w-5 flex-shrink-0 text-rose-300" />
+          <h3 className="truncate text-base font-bold text-white md:text-sm">Danh Sách Chờ</h3>
+          <span className="rounded-full border border-rose-400/20 bg-rose-400/10 px-2 py-0.5 text-sm font-bold text-rose-200 md:text-xs">
             {queueItems.length}
           </span>
         </div>
-        {isHost && queueItems.length > 1 && (
-          <span className="text-[10px] text-slate-400 italic">Kéo giữ để đổi thứ tự</span>
-        )}
+        <div className="flex flex-shrink-0 items-center gap-2">
+          {isHost && (
+            <div className="relative" ref={limitSettingsRef}>
+              <button
+                type="button"
+                onClick={() => setIsLimitOpen((open) => !open)}
+                aria-label="Cấu hình giới hạn bài trong hàng chờ"
+                aria-expanded={isLimitOpen}
+                aria-controls={limitSettingsId}
+                title="Giới hạn bài đang chờ mỗi người"
+                className="flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white"
+              >
+                <Settings2 className="h-3.5 w-3.5 text-rose-300" />
+                <span className="hidden sm:inline">{queueLimit} bài/người</span>
+              </button>
+              {isLimitOpen && (
+                <div id={limitSettingsId} className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-white/10 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-xl">
+                  <div className="mb-3">
+                    <p className="text-xs font-semibold text-white">Giới hạn hàng chờ</p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">Số bài mỗi người có thể thêm.</p>
+                  </div>
+                  <div className="flex items-center justify-between rounded-xl bg-white/5 p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onQueueLimitChange?.(queueLimit - 1)}
+                      disabled={queueLimit <= 1}
+                      aria-label="Giảm giới hạn bài chờ mỗi người"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    >−</button>
+                    <span className="text-xs font-bold text-white">{queueLimit} bài/người</span>
+                    <button
+                      type="button"
+                      onClick={() => onQueueLimitChange?.(queueLimit + 1)}
+                      disabled={queueLimit >= 20}
+                      aria-label="Tăng giới hạn bài chờ mỗi người"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    >+</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          {isHost && queueItems.length > 1 && <span className="hidden text-[10px] italic text-slate-400 xl:inline">Kéo giữ để đổi thứ tự</span>}
+        </div>
       </div>
 
       {queueItems.length === 0 ? (

@@ -10,6 +10,10 @@
       "$keyHash": {
         ".read": "auth != null && (!data.child('uid').exists() || data.child('uid').val() === auth.uid)",
         ".write": "auth != null && (root.child('licenseAdmins').child(auth.uid).val() === true || (data.exists() && !data.child('uid').exists() && !data.child('revokedAt').exists() && !newData.child('revokedAt').exists() && newData.child('uid').val() === auth.uid))",
+        "displayName": {
+          ".write": "auth != null && root.child('licenseKeys').child($keyHash).child('uid').val() === auth.uid",
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
         ".validate": "!newData.exists() || ((newData.child('months').val() === 1 || newData.child('months').val() === 3 || newData.child('months').val() === 6 || newData.child('months').val() === 12) && ((!data.exists() && root.child('licenseAdmins').child(auth.uid).val() === true && !newData.child('uid').exists() && !newData.child('redeemedAt').exists() && !newData.child('expiresAt').exists() && !newData.child('revokedAt').exists()) || (data.exists() && newData.child('months').val() === data.child('months').val() && ((!newData.child('uid').exists() && !newData.child('redeemedAt').exists() && !newData.child('expiresAt').exists() && (!newData.child('revokedAt').exists() || newData.child('revokedAt').isNumber())) || (newData.hasChildren(['uid', 'redeemedAt', 'expiresAt']) && newData.child('uid').isString() && newData.child('redeemedAt').isNumber() && newData.child('redeemedAt').val() >= now - 300000 && newData.child('redeemedAt').val() <= now + 300000 && newData.child('expiresAt').isNumber() && newData.child('expiresAt').val() === newData.child('redeemedAt').val() + newData.child('months').val() * 30 * 86400000 && (!newData.child('revokedAt').exists() || newData.child('revokedAt').isNumber()))))))"
       }
     },

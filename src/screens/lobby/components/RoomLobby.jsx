@@ -42,6 +42,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
   const joinPromptRequestRef = useRef(0);
   const [licenseKey, setLicenseKey] = useState("");
   const [showLicensePrices, setShowLicensePrices] = useState(false);
+  const [showLicensePanel, setShowLicensePanel] = useState(false);
   const [redeemingLicense, setRedeemingLicense] = useState(false);
   const [licenseFeedback, setLicenseFeedback] = useState(null);
   const [isLicenseAdminOpen, setIsLicenseAdminOpen] = useState(false);
@@ -331,24 +332,24 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 md:py-16">
+    <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl flex-col justify-center px-4 py-5 md:py-6">
       {/* Hero Header */}
-      <div className="text-center mb-10 space-y-3">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-semibold">
+      <div className="mb-5 space-y-2 text-center">
+        <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/20 bg-rose-400/10 px-3.5 py-1.5 text-xs font-semibold text-rose-300">
           <Sparkles className="w-3.5 h-3.5" />
-          <span>Hát cùng nhau trên nhiều thiết bị</span>
+          <span>Phòng hát đồng bộ theo thời gian thực</span>
         </div>
-        <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white">
-          Karaoke cùng nhau trên mọi thiết bị <br className="hidden sm:block" />
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-red-400 via-rose-300 to-amber-300">
-            Không Độ Trễ Trên Mọi Thiết Bị
+        <h1 className="text-3xl font-black tracking-tight text-white md:text-4xl">
+          Hát Karaoke Cùng Nhau <br className="hidden sm:block" />
+          <span className="bg-gradient-to-r from-[#FF4D6D] to-[#FFB703] bg-clip-text text-transparent">
+            Đồng Bộ Không Độ Trễ
           </span>
         </h1>
-        <p className="text-sm md:text-base text-slate-400 max-w-xl mx-auto">
+        <p className="mx-auto max-w-xl text-sm text-slate-400 md:text-[15px]">
           Mở video trên máy tính hoặc TV, mọi người dùng điện thoại để xem lời và chọn bài hát cùng nhau.
         </p>
         {(!user || user.isAnonymous) && (
-          <div className="pt-2">
+          <div className="pt-1">
             <p className="mb-2 text-xs text-slate-400">
               Host đã tạo phòng trên thiết bị khác? Đăng nhập cùng tài khoản Google để dùng quyền Host ở đây.
             </p>
@@ -369,59 +370,59 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       </div>
 
       {user && !user.isAnonymous && (
-        <section className="max-w-2xl mx-auto mb-8 rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <h2 className="text-sm font-bold text-white">License tài khoản</h2>
-              {licenseLoading ? (
-                <p className="mt-1 text-xs text-slate-400">Đang kiểm tra gói license...</p>
-              ) : activeLicense ? (
-                <p className="mt-1 text-xs text-emerald-300">
-                  License còn hạn đến {new Date(activeLicense.expiresAt).toLocaleDateString("vi-VN")}
-                </p>
-              ) : (
-                <p className="mt-1 text-xs text-slate-400">Kích hoạt license key để tạo phòng hát.</p>
-              )}
-              {!licenseLoading && !activeLicense && (
-                <p className="mt-2 text-xs text-slate-400">
-                  Muốn mua license key? Liên hệ Zalo{" "}
-                  <a
-                    href="https://zalo.me/0383184941"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-2 transition hover:text-sky-200"
-                  >
-                    Khoa · 0383184941
-                  </a>
-                </p>
-              )}
+        <section className="ambient-card mx-auto mb-4 w-full max-w-5xl rounded-2xl px-3 py-2.5 sm:px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2 text-xs">
+              <span className={`h-2 w-2 flex-shrink-0 rounded-full ${activeLicense ? "bg-emerald-400" : licenseLoading ? "animate-pulse bg-amber-300" : "bg-amber-300"}`} />
+              <span className="font-semibold text-slate-200">License</span>
+              <span className={`truncate ${activeLicense ? "text-emerald-300" : "text-slate-400"}`}>
+                {licenseLoading
+                  ? "Đang kiểm tra"
+                  : activeLicense
+                    ? `Có hiệu lực đến ${new Date(activeLicense.expiresAt).toLocaleDateString("vi-VN")}`
+                    : "Chưa kích hoạt"}
+              </span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {isLicenseAdmin && (
-                <button type="button" onClick={() => setIsLicenseAdminOpen(true)} className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/20">
-                  Quản lý license
+                <button type="button" onClick={() => setIsLicenseAdminOpen(true)} className="rounded-lg border border-amber-400/20 bg-amber-400/10 px-2.5 py-1.5 text-[10px] font-bold text-amber-200 transition-all duration-200 hover:bg-amber-400/20">
+                  Quản lý
                 </button>
               )}
               {!licenseLoading && !activeLicense && (
                 <button
                   type="button"
-                  onClick={() => setShowLicensePrices((visible) => !visible)}
-                  aria-expanded={showLicensePrices}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[10px] font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
+                  onClick={() => setShowLicensePanel((visible) => !visible)}
+                  aria-expanded={showLicensePanel}
+                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-semibold text-slate-200 transition-all duration-200 hover:bg-white/10 hover:text-white"
                 >
-                  {showLicensePrices ? "Ẩn giá các gói" : "Xem giá các gói"}
+                  {showLicensePanel ? "Đóng" : "Nhập license key"}
                 </button>
               )}
             </div>
           </div>
-          {!licenseLoading && !activeLicense && (
-            <>
+          {showLicensePanel && !licenseLoading && !activeLicense && (
+            <div className="mt-3 border-t border-white/10 pt-3">
+              <p className="text-xs text-slate-400">
+                Muốn mua license key? Liên hệ Zalo{" "}
+                <a href="https://zalo.me/0383184941" target="_blank" rel="noreferrer" className="font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-2 transition hover:text-sky-200">
+                  Khoa · 0383184941
+                </a>
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowLicensePrices((visible) => !visible)}
+                  aria-expanded={showLicensePrices}
+                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-[10px] font-semibold text-slate-200 transition-all duration-200 hover:bg-white/10"
+                >
+                  {showLicensePrices ? "Ẩn giá các gói" : "Xem giá các gói"}
+                </button>
+              </div>
               {showLicensePrices && (
-                <div className="mt-4 overflow-hidden rounded-xl border border-slate-800 bg-slate-950/70">
-                  <div className="grid grid-cols-3 gap-2 border-b border-slate-800 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    <span>Thời hạn</span>
-                    <span className="text-right">Giá gói</span>
-                    <span className="text-right">Mỗi tháng</span>
+                <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
+                  <div className="grid grid-cols-3 gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                    <span>Thời hạn</span><span className="text-right">Giá gói</span><span className="text-right">Mỗi tháng</span>
                   </div>
                   {[
                     { months: 1, price: "58.000đ", monthly: "58.000đ" },
@@ -429,15 +430,13 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                     { months: 6, price: "278.000đ", monthly: "46.300đ" },
                     { months: 12, price: "478.000đ", monthly: "39.800đ" },
                   ].map((plan) => (
-                    <div key={plan.months} className="grid grid-cols-3 gap-2 border-b border-slate-800/70 px-3 py-2.5 text-xs last:border-0">
-                      <span className="text-slate-300">{plan.months} tháng</span>
-                      <span className="text-right font-semibold text-white">{plan.price}</span>
-                      <span className="text-right text-slate-400">{plan.monthly}</span>
+                    <div key={plan.months} className="grid grid-cols-3 gap-2 border-b border-white/5 px-3 py-2.5 text-xs last:border-0">
+                      <span className="text-slate-300">{plan.months} tháng</span><span className="text-right font-semibold text-white">{plan.price}</span><span className="text-right text-slate-400">{plan.monthly}</span>
                     </div>
                   ))}
                 </div>
               )}
-              <form onSubmit={handleRedeemLicense} className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <form onSubmit={handleRedeemLicense} className="mt-3 flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   value={licenseKey}
@@ -445,40 +444,32 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                   placeholder="Nhập license key"
                   autoComplete="off"
                   aria-label="License key"
-                  className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 font-mono text-sm tracking-wider text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:border-red-500 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-2.5 font-mono text-sm tracking-wider text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:border-rose-400 focus:outline-none"
                 />
-                <button
-                  type="submit"
-                  disabled={redeemingLicense || !licenseKey.trim() || !isConfigured}
-                  className="rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50"
-                >
+                <button type="submit" disabled={redeemingLicense || !licenseKey.trim() || !isConfigured} className="rounded-xl bg-gradient-to-r from-[#FF4D6D] to-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 transition-all duration-200 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
                   {redeemingLicense ? "Đang kích hoạt..." : "Kích hoạt key"}
                 </button>
               </form>
-              {licenseFeedback && (
-                <p className={`mt-2 text-xs ${licenseFeedback.type === "success" ? "text-emerald-300" : "text-rose-300"}`}>
-                  {licenseFeedback.message}
-                </p>
-              )}
-            </>
+            </div>
           )}
+          {licenseFeedback && <p className={`mt-2 text-xs ${licenseFeedback.type === "success" ? "text-emerald-300" : "text-rose-300"}`}>{licenseFeedback.message}</p>}
         </section>
       )}
 
       <LicenseAdminPanel open={isLicenseAdminOpen} onClose={() => setIsLicenseAdminOpen(false)} />
 
       {error && (
-        <div className="max-w-md mx-auto mb-6 p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-rose-300 text-xs text-center">
+        <div className="mx-auto mb-4 max-w-md rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-center text-xs text-rose-300">
           {error}
         </div>
       )}
 
       {/* Main Action Cards */}
-      <div className="grid md:grid-cols-2 gap-6 max-w-2xl mx-auto">
+      <div className="mx-auto grid w-full max-w-5xl items-stretch gap-4 md:grid-cols-2">
         {/* Create Room (Host) */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col justify-between hover:border-red-500/40 transition">
-          <div className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-red-500 to-rose-600 flex items-center justify-center text-white shadow-lg shadow-red-500/25">
+        <div className="ambient-card flex h-full flex-col justify-between rounded-3xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-400/30 sm:p-6">
+          <div className="space-y-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF4D6D] to-rose-500 text-white shadow-lg shadow-rose-500/25">
               <Monitor className="w-6 h-6" />
             </div>
             <div>
@@ -512,7 +503,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
           <button
             onClick={handleCreateRoom}
             disabled={loading}
-            className="mt-6 w-full flex items-center justify-center gap-2 bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-red-500/25 transition active:scale-[0.98] disabled:opacity-50 text-sm"
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF4D6D] to-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-500/25 transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
           >
             <PlusCircle className="w-4 h-4" />
             <span>{loading ? "Đang tạo phòng..." : "Tạo phòng hát"}</span>
@@ -520,9 +511,9 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         </div>
 
         {/* Join Room (Member) */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col justify-between hover:border-slate-700 transition">
-          <div className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-slate-800 border border-slate-700 flex items-center justify-center text-red-400 shadow-md">
+        <div className="ambient-card flex h-full flex-col justify-between rounded-3xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 sm:p-6">
+          <div className="space-y-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-rose-500/25 text-rose-300 ring-1 ring-white/10">
               <Smartphone className="w-6 h-6" />
             </div>
             <div>
@@ -549,12 +540,12 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                   placeholder="VD: KARA88"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-center font-mono text-lg font-bold tracking-widest text-red-400 placeholder-slate-600 focus:outline-none focus:border-red-500"
+                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-center font-mono text-lg font-bold tracking-widest text-rose-300 placeholder-slate-600 focus:border-rose-400 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setIsScannerOpen(true)}
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-200 transition hover:border-red-400/50 hover:bg-red-500/20"
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-2.5 text-sm font-semibold text-rose-200 transition-all duration-200 hover:border-rose-400/40 hover:bg-rose-400/15"
                 >
                   <QrCode className="h-4 w-4" />
                   <span>Quét mã QR phòng bằng camera</span>
@@ -574,7 +565,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                     placeholder="Nhập tên của bạn"
                     value={guestName}
                     onChange={handleGuestNameChange}
-                    className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-center text-sm text-white placeholder-slate-600 focus:outline-none focus:border-red-500"
+                    className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-center text-sm text-white placeholder-slate-600 focus:border-rose-400 focus:outline-none"
                   />
                 </div>
               )}
@@ -582,7 +573,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
               <button
                 type="submit"
                 disabled={loading || !joinCode || ((!user || user.isAnonymous) && !guestName.trim())}
-                className="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3 px-4 rounded-xl border border-slate-700 transition active:scale-[0.98] disabled:opacity-50 text-sm"
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-white/10 active:scale-[0.98] disabled:opacity-50"
               >
                 <span>{loading ? "Đang vào..." : "Tham Gia Phòng"}</span>
                 <ArrowRight className="w-4 h-4 text-red-400" />
@@ -590,7 +581,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
             </form>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-slate-800/80 text-[11px] text-slate-500 text-center">
+          <div className="mt-4 border-t border-white/10 pt-3 text-center text-[11px] text-slate-500">
             Tên khách được lưu trên thiết bị này để lần sau vào phòng nhanh hơn.
           </div>
         </div>
@@ -615,18 +606,18 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       />
 
       {/* Feature highlights */}
-      <div className="mt-16 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto text-center">
-        <div className="p-4 bg-slate-900/40 rounded-2xl border border-slate-800/60">
-          <div className="text-red-400 font-bold text-sm mb-1">Video khớp trên mọi thiết bị</div>
-          <p className="text-xs text-slate-400">Mọi người cùng xem video ở gần như một thời điểm.</p>
+      <div className="mx-auto mt-6 grid w-full max-w-5xl grid-cols-1 gap-4 text-center sm:grid-cols-3 sm:gap-6">
+        <div className="flex items-start gap-3 text-left sm:justify-center">
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-500/30 to-orange-400/20 text-rose-300 ring-1 ring-white/10"><Radio className="h-4 w-4" /></div>
+          <div><div className="mb-1 text-sm font-bold text-slate-200">Video khớp trên mọi thiết bị</div><p className="text-xs text-slate-400">Mọi người cùng xem video ở gần như một thời điểm.</p></div>
         </div>
-        <div className="p-4 bg-slate-900/40 rounded-2xl border border-slate-800/60">
-          <div className="text-red-400 font-bold text-sm mb-1">Âm thanh dễ điều chỉnh</div>
-          <p className="text-xs text-slate-400">Mỗi người có thể tự bật hoặc tắt tiếng trên điện thoại.</p>
+        <div className="flex items-start gap-3 text-left sm:justify-center">
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500/30 to-rose-400/20 text-violet-200 ring-1 ring-white/10"><Music className="h-4 w-4" /></div>
+          <div><div className="mb-1 text-sm font-bold text-slate-200">Âm thanh dễ điều chỉnh</div><p className="text-xs text-slate-400">Mỗi người có thể tự bật hoặc tắt tiếng trên điện thoại.</p></div>
         </div>
-        <div className="p-4 bg-slate-900/40 rounded-2xl border border-slate-800/60">
-          <div className="text-red-400 font-bold text-sm mb-1">Giữ màn hình luôn sáng</div>
-          <p className="text-xs text-slate-400">Màn hình điện thoại hạn chế tự tắt khi bạn đang hát.</p>
+        <div className="flex items-start gap-3 text-left sm:justify-center">
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400/30 to-rose-400/20 text-amber-200 ring-1 ring-white/10"><HelpCircle className="h-4 w-4" /></div>
+          <div><div className="mb-1 text-sm font-bold text-slate-200">Giữ màn hình luôn sáng</div><p className="text-xs text-slate-400">Màn hình điện thoại hạn chế tự tắt khi bạn đang hát.</p></div>
         </div>
       </div>
     </div>

@@ -4,13 +4,105 @@
 
 @layer base {
   body {
-    @apply bg-neutral-950 text-slate-100 min-h-screen font-sans;
+    @apply text-slate-100 min-h-screen font-sans;
+    background-color: #090c14;
     -webkit-tap-highlight-color: transparent;
   }
 
   :where(button, a, input, select, textarea, [tabindex]):focus-visible {
-    outline: 3px solid #fbbf24;
+    outline: 3px solid #ffb703;
     outline-offset: 2px;
+  }
+}
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background: #090c14;
+}
+
+.app-shell::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(255, 77, 109, 0.13), transparent 38%),
+    radial-gradient(ellipse at 18% 64%, rgba(124, 58, 237, 0.11), transparent 32%),
+    radial-gradient(ellipse at 84% 54%, rgba(255, 183, 3, 0.08), transparent 30%);
+}
+
+.ambient-card {
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+  backdrop-filter: blur(18px);
+}
+
+.player-empty-glow {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(255, 77, 109, 0.16), transparent 38%),
+    radial-gradient(ellipse at 75% 70%, rgba(124, 58, 237, 0.12), transparent 42%);
+}
+
+.media-seek {
+  height: 0.375rem;
+  appearance: none;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.media-seek::-webkit-slider-runnable-track {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.media-seek::-webkit-slider-thumb {
+  width: 1rem;
+  height: 1rem;
+  margin-top: -0.3125rem;
+  appearance: none;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: #ff4d6d;
+  box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.18);
+}
+
+.media-seek::-moz-range-track {
+  height: 0.375rem;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+.media-seek::-moz-range-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: #ff4d6d;
+  box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.18);
+}
+
+.audio-wave span {
+  animation: audioWave 1.15s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.audio-wave span:nth-child(3n) { animation-delay: -0.25s; }
+.audio-wave span:nth-child(3n + 1) { animation-delay: -0.7s; }
+
+@keyframes audioWave {
+  0%, 100% { transform: scaleY(0.42); opacity: 0.55; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-wave span,
+  .sync-live,
+  .toast-enter {
+    animation: none;
   }
 }
 

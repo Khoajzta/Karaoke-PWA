@@ -3,15 +3,6 @@ import YouTube from "react-youtube";
 import { 
   Volume2, 
   VolumeX, 
-  Play, 
-  Pause, 
-  RotateCcw, 
-  Sparkles, 
-  ShieldAlert, 
-  Info,
-  Radio,
-  CheckCircle2,
-  Tv,
   Maximize2,
   Minimize2,
   RotateCw,
@@ -29,6 +20,7 @@ export const KaraokePlayer = ({
   nextSongTitle,
   onSongEnd,
   onFullscreenChange,
+  fullscreenToggleRef,
   externalPlayerRef,
   isMobileSearchOpen = false
 }) => {
@@ -350,6 +342,14 @@ export const KaraokePlayer = ({
     }
   };
 
+  useEffect(() => {
+    if (!fullscreenToggleRef) return undefined;
+    fullscreenToggleRef.current = toggleFullscreen;
+    return () => {
+      if (fullscreenToggleRef.current === toggleFullscreen) fullscreenToggleRef.current = null;
+    };
+  }, [fullscreenToggleRef, isFullscreen]);
+
   // Request Native Browser Fullscreen on user click
   const requestNativeFullscreen = () => {
     try {
@@ -661,14 +661,21 @@ export const KaraokePlayer = ({
 
   if (!playback?.videoId) {
     return (
-      <div className="w-full aspect-video bg-slate-900/90 rounded-2xl md:rounded-3xl border border-slate-800 flex flex-col items-center justify-center p-6 text-center shadow-2xl">
-        <div className="w-16 h-16 rounded-full bg-slate-800/80 flex items-center justify-center text-red-400 mb-4 animate-pulse">
-          <Tv className="w-8 h-8" />
+      <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#090C14] p-6 text-center shadow-2xl md:rounded-3xl">
+        <div className="player-empty-glow pointer-events-none absolute inset-0" />
+        <div className="audio-wave relative mb-5 flex h-12 items-center justify-center gap-1" aria-hidden="true">
+          {Array.from({ length: 25 }, (_, index) => (
+            <span
+              key={index}
+              className={`w-1 rounded-full ${index % 5 === 0 ? "bg-amber-300" : "bg-rose-400"}`}
+              style={{ height: `${10 + ((index * 13) % 30)}px`, opacity: 0.55 + ((index * 7) % 40) / 100 }}
+            />
+          ))}
         </div>
-        <h3 className="text-base md:text-lg font-bold text-white mb-1">
+        <h3 className="relative mb-1 text-base font-bold text-white md:text-lg">
           Chưa có bài hát nào được chọn
         </h3>
-        <p className="text-xs md:text-sm text-slate-400 max-w-sm mb-4">
+        <p className="relative mb-4 max-w-sm text-xs text-slate-400 md:text-sm">
           {isHost
             ? "Tìm kiếm bài hát hoặc dán link YouTube bên cạnh để bắt đầu hát ngay!"
             : "Đang chờ chủ phòng chọn bài hát đầu tiên..."}

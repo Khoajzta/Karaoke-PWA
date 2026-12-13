@@ -106,7 +106,7 @@
   }
 }
 
-/* Mobile search is presented as its own YouTube style screen. */
+/* Mobile search uses the same base background as the app. */
 @media (max-width: 1023px) {
   .mobile-search-screen {
     position: fixed;
@@ -116,10 +116,9 @@
     padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
     border: 0;
     border-radius: 0;
-    background: #0f0f0f;
+    background: #090c14;
   }
   .mobile-search-back { display: flex; }
-  .mobile-search-screen > div.flex.bg-slate-950 { background: #212121; }
   .mobile-search-screen .mobile-video-result {
     flex-wrap: wrap;
     padding: 0 0 0.75rem;

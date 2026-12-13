@@ -904,7 +904,7 @@ export function App() {
           </div>
         ) : (
           /* Room Active View */
-          <div className="flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 flex flex-col">
+          <div className="flex min-h-0 flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 flex-col">
             {/* Host Layout: Responsive 2-column on PC, Tab-based on Mobile */}
             {isHost ? (
               <div className="flex flex-col flex-1 pb-16 lg:pb-0">
@@ -1028,9 +1028,9 @@ export function App() {
               </div>
             ) : (
               /* Member UX Layout (Responsive for Mobile & Desktop - Single Player Instance) */
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-start pb-16 md:pb-6">
+              <div className="grid min-h-0 grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch -mb-3 md:-mb-6 pb-[env(safe-area-inset-bottom)] lg:mb-0 lg:items-start lg:pb-6">
                 {/* Left/Top: KaraokePlayer & Mobile Tabs */}
-                <div className="lg:col-span-8 flex flex-col space-y-4">
+                <div className="lg:col-span-8 flex min-h-0 flex-1 flex-col space-y-4">
                   <div className={isPlayerFullscreen ? "relative z-50" : "sticky top-14 z-30 lg:static bg-slate-950/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none pb-2 lg:pb-0 -mx-3 px-3 lg:mx-0 lg:px-0"}>
                     <ErrorBoundary>
                       <KaraokePlayer
@@ -1076,7 +1076,7 @@ export function App() {
                   </div>
 
                   {/* Content on Mobile based on Tab (<lg) */}
-                  <div className="lg:hidden flex-1 mt-2">
+                  <div className="lg:hidden mt-2 flex min-h-0 flex-1 flex-col">
                     {mobileTab === "queue" ? (
                       <QueueList
                         queueItems={queueItems}

@@ -185,7 +185,7 @@ export const HostControls = ({
   const isMemberMuted = Boolean(playback?.memberMuted);
 
   return (
-    <div className="ambient-card flex flex-col gap-3 rounded-2xl p-3 shadow-xl sm:p-4">
+    <div className="ambient-card flex flex-col gap-3 rounded-2xl p-2 shadow-xl sm:p-4">
       {/* Top row: Progress bar */}
       <div className="flex items-center gap-2 sm:gap-3">
         <span className="w-9 text-right font-mono text-[10px] text-rose-300 sm:w-10 sm:text-xs">
@@ -211,18 +211,18 @@ export const HostControls = ({
         </span>
         <button
           onClick={handleForceResync}
-          aria-label="Đồng bộ thời gian"
-          title="Căn lại video trên tất cả điện thoại"
+          aria-label="Đồng bộ tất cả thiết bị"
+          title="Căn lại toàn bộ thiết bị theo thiết bị phát nhanh nhất"
           className="flex min-h-9 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-slate-300 transition-all duration-200 hover:bg-white/10 sm:px-2.5 sm:text-[11px]"
         >
           <RotateCcw className="w-3 h-3 text-emerald-400" />
-          <span>Đồng bộ thời gian</span>
+          <span>Đồng bộ tất cả</span>
         </button>
       </div>
 
       {/* Main Controls */}
       <div className="flex flex-col items-stretch justify-between gap-2 2xl:flex-row 2xl:items-center">
-        <div className="flex flex-shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-white/5 bg-slate-950/25 p-1 sm:gap-2">
+        <div className="flex w-full min-w-0 items-center justify-between gap-1 rounded-2xl border border-white/5 bg-slate-950/25 p-1 sm:gap-2 2xl:w-auto 2xl:flex-shrink-0 2xl:justify-center">
           {/* Rewind 5s */}
           <button
             onClick={() => handleSeek(currentTime - 5)}
@@ -278,7 +278,7 @@ export const HostControls = ({
           </button>
         </div>
 
-        <div className={`grid w-full max-w-full items-stretch gap-2 rounded-2xl border border-white/5 bg-slate-950/25 p-1.5 ${
+        <div className={`grid w-full max-w-full items-stretch gap-1 rounded-2xl border border-white/5 bg-slate-950/25 p-1 sm:gap-2 sm:p-1.5 ${
           isFullscreen ? "grid-cols-2 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3"
         } 2xl:min-w-0 2xl:flex-1`}>
           {!isFullscreen && (

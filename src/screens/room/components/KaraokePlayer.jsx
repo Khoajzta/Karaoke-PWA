@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import YouTube from "react-youtube";
 import { 
+  Play,
+  Pause,
   Volume2, 
   VolumeX, 
   Maximize2,
@@ -10,6 +12,11 @@ import {
 } from "lucide-react";
 import { getServerTime, getServerTimeOffset, rtdb, ref, update } from "../../../firebase";
 import { getFastestPlaybackTarget } from "../../../utils/playbackSync";
+
+const formatPlaybackTime = (seconds) => {
+  const totalSeconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
+};
 
 export const KaraokePlayer = ({
   roomId,
@@ -26,12 +33,15 @@ export const KaraokePlayer = ({
 }) => {
   const internalPlayerRef = useRef(null);
   const playerRef = externalPlayerRef || internalPlayerRef;
-  const containerRef = useRef(null);
   const [playerReady, setPlayerReady] = useState(false);
   const [isMuted, setIsMuted] = useState(false); // Mặc định BẬT tiếng, member tự quyết
+  const [isLocallyPaused, setIsLocallyPaused] = useState(false);
+  const isLocallyPausedRef = useRef(false);
   const [currentDiff, setCurrentDiff] = useState(0);
   const [syncStatus, setSyncStatus] = useState("Đang kết nối...");
   const [secondsRemaining, setSecondsRemaining] = useState(Infinity);
+  const [playerCurrentTime, setPlayerCurrentTime] = useState(0);
+  const [playerDuration, setPlayerDuration] = useState(0);
   const peerPositionsRef = useRef(peerPositions);
   const lastSeekTriggerRef = useRef(playback?.seekTrigger);
   peerPositionsRef.current = peerPositions;
@@ -52,6 +62,8 @@ export const KaraokePlayer = ({
 
   useEffect(() => {
     setShowChooseSongPrompt(false);
+    setPlayerCurrentTime(0);
+    setPlayerDuration(0);
   }, [playback?.videoId]);
 
   useEffect(() => {
@@ -123,6 +135,10 @@ export const KaraokePlayer = ({
 
     safeCall((player) => {
       if (playback?.state !== "playing") return;
+      if (isLocallyPausedRef.current) {
+        player.pauseVideo();
+        return;
+      }
       const anchor = playback.anchorServerTime;
       const delay = Number.isFinite(anchor) ? anchor - getServerTime() : 0;
 
@@ -130,7 +146,13 @@ export const KaraokePlayer = ({
         player.pauseVideo();
         player.seekTo(0, true);
         playbackStartTimerRef.current = setTimeout(() => {
-          safeCall((readyPlayer) => readyPlayer.playVideo());
+          safeCall((readyPlayer) => {
+            if (isLocallyPausedRef.current) {
+              readyPlayer.pauseVideo();
+              return;
+            }
+            readyPlayer.playVideo();
+          });
           playbackStartTimerRef.current = null;
         }, delay);
         return;
@@ -143,6 +165,74 @@ export const KaraokePlayer = ({
     });
   }, [playback?.state, playback?.anchorServerTime, safeCall]);
 
+  const handleSyncThisDevice = () => {
+    if (isHost || !playback?.videoId) return;
+
+    safeCall((player) => {
+      const currentTime = player.getCurrentTime();
+      if (!Number.isFinite(currentTime)) return;
+
+      const currentServerTime = getServerTime();
+      const targetTime = playback.state === "playing"
+        ? getFastestPlaybackTarget({
+            currentServerTime,
+            anchorServerTime: playback.anchorServerTime,
+            currentTime,
+            videoId: playback.videoId,
+            seekTrigger: playback.seekTrigger,
+            peerPositions: peerPositionsRef.current
+          })
+        : Number.isFinite(playback.pausedAt)
+          ? Math.max(0, playback.pausedAt)
+          : currentTime;
+
+      player.seekTo(targetTime, true);
+      lastSyncSeekAtRef.current = Date.now();
+      setCurrentDiff(targetTime - currentTime);
+      setSyncStatus(isLocallyPausedRef.current
+        ? "Đã căn vị trí; thiết bị vẫn tạm dừng"
+        : "Đã đồng bộ thiết bị này");
+    });
+  };
+
+  const handleToggleLocalPlayback = () => {
+    if (isHost || !playback?.videoId || playback?.state !== "playing") return;
+
+    safeCall((player) => {
+      if (!isLocallyPausedRef.current) {
+        [playbackStartTimerRef, playbackRecoveryTimerRef, visibilityRecoveryTimerRef].forEach((timerRef) => {
+          if (timerRef.current) clearTimeout(timerRef.current);
+          timerRef.current = null;
+        });
+        isLocallyPausedRef.current = true;
+        setIsLocallyPaused(true);
+        lastSyncSeekAtRef.current = Date.now();
+        player.pauseVideo();
+        setSyncStatus("Tạm dừng trên thiết bị này");
+        return;
+      }
+
+      const currentTime = player.getCurrentTime();
+      const currentServerTime = getServerTime();
+      const targetTime = getFastestPlaybackTarget({
+        currentServerTime,
+        anchorServerTime: playback.anchorServerTime,
+        currentTime: Number.isFinite(currentTime) ? currentTime : 0,
+        videoId: playback.videoId,
+        seekTrigger: playback.seekTrigger,
+        peerPositions: peerPositionsRef.current
+      });
+
+      player.seekTo(targetTime, true);
+      isLocallyPausedRef.current = false;
+      setIsLocallyPaused(false);
+      lastSyncSeekAtRef.current = Date.now();
+      player.playVideo();
+      setCurrentDiff(targetTime - (Number.isFinite(currentTime) ? currentTime : targetTime));
+      setSyncStatus("Đã tiếp tục và đồng bộ với thiết bị nhanh nhất");
+    });
+  };
+
   useEffect(() => () => {
     if (playbackStartTimerRef.current) clearTimeout(playbackStartTimerRef.current);
     if (playbackRecoveryTimerRef.current) clearTimeout(playbackRecoveryTimerRef.current);
@@ -153,7 +243,7 @@ export const KaraokePlayer = ({
   // loop can correct a real gap after the player has had time to settle.
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState !== "visible" || playback?.state !== "playing") return;
+      if (document.visibilityState !== "visible" || playback?.state !== "playing" || isLocallyPausedRef.current) return;
 
       if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
       const resumedAt = Date.now();
@@ -161,7 +251,7 @@ export const KaraokePlayer = ({
       lastSyncSeekAtRef.current = resumedAt;
       const resumeIfPaused = () => {
         safeCall((player) => {
-          if (player.getPlayerState() !== 1) player.playVideo();
+          if (!isLocallyPausedRef.current && player.getPlayerState() !== 1) player.playVideo();
         });
       };
       visibilityRecoveryTimerRef.current = setTimeout(() => {
@@ -183,7 +273,7 @@ export const KaraokePlayer = ({
   }, [playback?.state, playback?.anchorServerTime, playback?.videoId, safeCall]);
 
   useEffect(() => {
-    if (playback?.state !== "playing" || !playerReady) {
+    if (!playback?.videoId || !playerReady) {
       setSecondsRemaining(Infinity);
       return;
     }
@@ -192,8 +282,16 @@ export const KaraokePlayer = ({
       safeCall((player) => {
         const duration = player.getDuration();
         const currentTime = player.getCurrentTime();
-        if (Number.isFinite(duration) && duration > 0 && Number.isFinite(currentTime)) {
-          setSecondsRemaining(Math.max(0, duration - currentTime));
+        if (Number.isFinite(duration) && duration > 0) {
+          setPlayerDuration(duration);
+        }
+        if (Number.isFinite(currentTime) && currentTime >= 0) {
+          setPlayerCurrentTime(currentTime);
+          setSecondsRemaining(
+            playback?.state === "playing" && Number.isFinite(duration) && duration > 0
+              ? Math.max(0, duration - currentTime)
+              : Infinity
+          );
         }
       });
     };
@@ -211,10 +309,21 @@ export const KaraokePlayer = ({
   const isUpcomingSongNotice = playback?.state === "playing" && !isPreparingCurrentSong &&
     secondsRemaining <= 10 && Boolean(nextSongTitle);
   const shouldShowChooseSongPrompt = showChooseSongPrompt && playback?.state !== "playing" && !nextSongTitle;
+  const formattedCurrentTime = formatPlaybackTime(playerCurrentTime);
+  const formattedDuration = formatPlaybackTime(playerDuration);
+  const progressPercent = playerDuration > 0
+    ? Math.min(100, Math.max(0, (playerCurrentTime / playerDuration) * 100))
+    : 0;
 
   // Keep track of playback state
   useEffect(() => {
     lastStateRef.current = playback?.state || "paused";
+  }, [playback?.state]);
+
+  useEffect(() => {
+    if (playback?.state === "playing" || !isLocallyPausedRef.current) return;
+    isLocallyPausedRef.current = false;
+    setIsLocallyPaused(false);
   }, [playback?.state]);
 
   // Watch for phone physical rotation (resize / orientation change)
@@ -262,9 +371,10 @@ export const KaraokePlayer = ({
   // Report each active player's position so every device can follow the one
   // furthest ahead. The room presence effect removes this data on disconnect.
   useEffect(() => {
-    if (!roomId || !memberId || !playerReady || !playback?.videoId) return;
+    if (!roomId || !memberId || !playerReady || !playback?.videoId || isLocallyPaused) return;
 
     const reportPosition = () => {
+      if (isLocallyPausedRef.current) return;
       if (playback?.state !== "playing") return;
       if (playback?.anchorServerTime && getServerTime() < playback.anchorServerTime) return;
       if (playback?.seekTrigger && getServerTime() - playback.seekTrigger < 700) return;
@@ -282,7 +392,7 @@ export const KaraokePlayer = ({
     reportPosition();
     const interval = setInterval(reportPosition, 1000);
     return () => clearInterval(interval);
-  }, [roomId, memberId, playerReady, playback?.videoId, playback?.state, safeCall]);
+  }, [roomId, memberId, playerReady, playback?.videoId, playback?.state, isLocallyPaused, safeCall]);
 
   // ==========================================
   // HOST REMOTE FULLSCREEN COMMAND LISTENER
@@ -353,7 +463,7 @@ export const KaraokePlayer = ({
   // Request Native Browser Fullscreen on user click
   const requestNativeFullscreen = () => {
     try {
-      const el = containerRef.current || document.documentElement;
+      const el = document.documentElement;
       if (el.requestFullscreen) {
         el.requestFullscreen().catch(() => {});
       } else if (el.webkitRequestFullscreen) {
@@ -442,6 +552,11 @@ export const KaraokePlayer = ({
         }
         setSyncStatus("Tạm dừng");
       } else if (playback.state === "playing") {
+        if (isLocallyPausedRef.current) {
+          player.pauseVideo();
+          setSyncStatus("Tạm dừng trên thiết bị này");
+          return;
+        }
         applySharedPlayback();
         setSyncStatus("Đang căn cho khớp...");
       }
@@ -470,7 +585,7 @@ export const KaraokePlayer = ({
   // playing. Recheck the current room position after the iframe settles so a
   // late joiner can catch up to the furthest active device without host input.
   useEffect(() => {
-    if (isHost || !playerReady || playback?.state !== "playing" || !playback?.videoId) return undefined;
+    if (isHost || isLocallyPaused || !playerReady || playback?.state !== "playing" || !playback?.videoId) return undefined;
 
     const alignToRoom = () => {
       if (document.visibilityState !== "visible") return;
@@ -501,7 +616,7 @@ export const KaraokePlayer = ({
 
     const timers = [900, 2200].map((delay) => setTimeout(alignToRoom, delay));
     return () => timers.forEach(clearTimeout);
-  }, [isHost, playerReady, playback?.state, playback?.videoId, playback?.anchorServerTime, playback?.seekTrigger, safeCall]);
+  }, [isHost, isLocallyPaused, playerReady, playback?.state, playback?.videoId, playback?.anchorServerTime, playback?.seekTrigger, safeCall]);
 
   // An explicit host seek is intentional, so reset every device to that point.
   useEffect(() => {
@@ -521,10 +636,10 @@ export const KaraokePlayer = ({
   // participant drift never makes the main display seek or stutter.
   // ==========================================
   useEffect(() => {
-    if (isHost || !playerReady) return;
+    if (isHost || !playerReady || isLocallyPaused) return;
 
     const interval = setInterval(() => {
-      if (document.visibilityState !== "visible") return;
+      if (document.visibilityState !== "visible" || isLocallyPausedRef.current) return;
 
       safeCall((player) => {
         if (playback?.state !== "playing" || !playback.anchorServerTime) {
@@ -571,7 +686,7 @@ export const KaraokePlayer = ({
     return () => {
       clearInterval(interval);
     };
-  }, [isHost, playerReady, playback?.state, playback?.anchorServerTime, playback?.videoId, playback?.seekTrigger, safeCall]);
+  }, [isHost, isLocallyPaused, playerReady, playback?.state, playback?.anchorServerTime, playback?.videoId, playback?.seekTrigger, safeCall]);
 
   // Handle Video Ended
   const handleEnd = () => {
@@ -592,7 +707,7 @@ export const KaraokePlayer = ({
   // play/seek calls. If YouTube reports it paused or cued, retry against the
   // current shared anchor once the iframe has had time to load the new video.
   const handlePlayerStateChange = (event) => {
-    if (isHost || playback?.state !== "playing") return;
+    if (isHost || isLocallyPausedRef.current || playback?.state !== "playing") return;
 
     const playerState = event.data;
     const isNotPlaying = playerState === -1 || playerState === 2 || playerState === 5;
@@ -609,6 +724,7 @@ export const KaraokePlayer = ({
     playbackRecoveryTimerRef.current = setTimeout(() => {
       playbackRecoveryTimerRef.current = null;
       if (document.visibilityState !== "visible") return;
+      if (isLocallyPausedRef.current) return;
       if (playback?.state !== "playing" || playback?.videoId !== expectedVideoId) return;
 
       safeCall((player) => {
@@ -649,15 +765,19 @@ export const KaraokePlayer = ({
     ? { color: "bg-red-500", label: "Lỗi tải video" }
     : !playerReady || syncStatus === "Đang kết nối..." || syncStatus === "Đang căn cho khớp..."
       ? { color: "bg-yellow-400", label: "Đang đồng bộ" }
-      : playback?.state !== "playing"
-        ? { color: "bg-emerald-400", label: "Đang tạm dừng" }
-        : syncDelta > 1
-          ? { color: "bg-red-500", label: "Lệch trên 1 giây" }
-          : syncDelta > 0.5
-            ? { color: "bg-orange-400", label: "Lệch từ 0,5 đến 1 giây" }
-            : syncDelta > 0.1
-              ? { color: "bg-yellow-400", label: "Lệch từ 0,1 đến 0,5 giây" }
-              : { color: "bg-emerald-400", label: "Đồng bộ ổn định" };
+      : isLocallyPaused
+        ? { color: "bg-amber-400", label: "Tạm dừng trên thiết bị này" }
+        : playback?.state !== "playing"
+          ? { color: "bg-emerald-400", label: "Đang tạm dừng" }
+          : syncDelta > 1
+            ? { color: "bg-red-500", label: "Lệch trên 1 giây" }
+            : syncDelta > 0.5
+              ? { color: "bg-orange-400", label: "Lệch từ 0,5 đến 1 giây" }
+              : syncDelta > 0.1
+                ? { color: "bg-yellow-400", label: "Lệch từ 0,1 đến 0,5 giây" }
+                : { color: "bg-emerald-400", label: "Đồng bộ ổn định" };
+
+  const controlColumns = isMobileSearchOpen ? "grid-cols-3 lg:grid-cols-4" : "grid-cols-4";
 
   if (!playback?.videoId) {
     return (
@@ -685,7 +805,7 @@ export const KaraokePlayer = ({
   }
 
   return (
-    <div ref={containerRef} className="w-full flex flex-col space-y-2">
+    <div className="w-full flex flex-col space-y-2">
       {/* Video Container (Normal or 100% Fullscreen Theater Mode) */}
       <div 
         className={
@@ -738,72 +858,89 @@ export const KaraokePlayer = ({
             </div>
           )}
 
-          {/* Top Right Floating Controls in Fullscreen or Normal mode */}
-          <div className="absolute top-3 right-3 z-[110] flex items-center gap-2">
-            {/* If in fullscreen on portrait phone: Button to Rotate screen */}
-            {isFullscreen && (
+          {isFullscreen && (
+            <div className="absolute right-2 top-2 z-[120] flex items-center gap-1.5 sm:right-3 sm:top-3 sm:gap-2">
               <button
-                onClick={() => setIsRotated(!isRotated)}
-                title={isRotated ? "Chuyển về khung dọc" : "Xoay ngang màn hình để xem to nhất"}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 hover:bg-black/95 backdrop-blur-md text-amber-300 border border-amber-400/30 text-xs font-bold shadow-xl transition active:scale-95"
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label="Thu nhỏ màn hình"
+                title="Thu nhỏ màn hình"
+                className="flex min-h-8 items-center gap-1 rounded-full border border-white/15 bg-black/80 px-2 py-1 text-[10px] font-bold text-white shadow-lg transition hover:bg-slate-800 active:scale-95 sm:min-h-9 sm:gap-1.5 sm:px-2.5 sm:text-xs"
               >
-                <RotateCw className="w-4 h-4 text-amber-400" />
-                <span>{isRotated ? "Xoay dọc" : "Xoay ngang"}</span>
+                <Minimize2 className="h-3.5 w-3.5 text-red-400 sm:h-4 sm:w-4" />
+                <span>Thu nhỏ</span>
               </button>
-            )}
 
-            {/* Native browser fullscreen button on tap */}
-            {isFullscreen && (
-              <button
-                onClick={requestNativeFullscreen}
-                aria-label="Bật toàn màn hình trình duyệt"
-                title="Toàn màn hình trình duyệt"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/80 hover:bg-black/95 backdrop-blur-md text-white border border-white/20 text-xs font-semibold shadow-xl transition active:scale-95"
-              >
-                <Expand className="w-3.5 h-3.5 text-red-400" />
-                <span className="hidden sm:inline">Xem kín màn hình</span>
-              </button>
-            )}
-
-            {/* Fullscreen / Minimize toggle button */}
-            <button
-              onClick={toggleFullscreen}
-              title={isFullscreen ? "Thu nhỏ màn hình" : "Phóng to toàn màn hình"}
-              className={`${isMobileSearchOpen && !isFullscreen ? "hidden lg:flex" : "flex"} items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-xl transition active:scale-95 ${
-                isFullscreen
-                  ? "bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700"
-                  : "bg-red-500 hover:bg-red-600 text-white shadow-red-500/30"
-              }`}
-            >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="w-4 h-4 text-red-400" />
-                  <span>Thu nhỏ</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="w-4 h-4" />
-                  <span>Toàn màn hình</span>
-                </>
+              {!isHost && (
+                <button
+                  type="button"
+                  onClick={handleToggleLocalPlayback}
+                  disabled={!playerReady || playback?.state !== "playing"}
+                  aria-label={isLocallyPaused ? "Tiếp tục và đồng bộ trên thiết bị này" : "Tạm dừng trên thiết bị này"}
+                  title={isLocallyPaused ? "Tiếp tục và đồng bộ theo thiết bị nhanh nhất" : "Chỉ tạm dừng trên thiết bị này"}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-lg transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9 ${
+                    isLocallyPaused
+                      ? "border-emerald-400/30 bg-emerald-950/80 text-emerald-300"
+                      : "border-white/15 bg-black/80 text-slate-200 hover:bg-slate-800"
+                  }`}
+                >
+                  {isLocallyPaused
+                    ? <Play className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" />
+                    : <Pause className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" />}
+                </button>
               )}
-            </button>
 
-            {/* Member Mute toggle in overlay */}
-            {!isHost && (
-              <button
-                onClick={toggleMute}
-                aria-label={isMuted ? "Bật tiếng" : "Tắt tiếng"}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full backdrop-blur-md text-xs font-bold shadow-xl transition active:scale-95 ${
-                  isMuted
-                    ? "bg-rose-500 text-white animate-bounce"
-                    : "bg-black/80 text-slate-200 border border-white/20"
-                }`}
-              >
-                {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                <span className="hidden sm:inline">{isMuted ? "Bật tiếng" : "Tắt tiếng"}</span>
-              </button>
-            )}
-          </div>
+              {!isHost && (
+                <button
+                  type="button"
+                  onClick={handleSyncThisDevice}
+                  disabled={!playerReady}
+                  aria-label="Đồng bộ thiết bị này"
+                  title="Căn video trên thiết bị này theo thiết bị phát nhanh nhất"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-emerald-400/30 bg-black/80 text-emerald-200 shadow-lg transition hover:bg-emerald-950/80 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:h-9 sm:w-9"
+                >
+                  <RotateCw className="h-3.5 w-3.5 text-emerald-400 sm:h-4 sm:w-4" />
+                </button>
+              )}
+
+              {!isHost && (
+                <button
+                  type="button"
+                  onClick={toggleMute}
+                  aria-label={isMuted ? "Bật tiếng" : "Tắt tiếng"}
+                  title={isMuted ? "Bật tiếng" : "Tắt tiếng"}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-lg transition active:scale-95 sm:h-9 sm:w-9 ${
+                    isMuted
+                      ? "border-rose-400/30 bg-rose-500 text-white"
+                      : "border-white/15 bg-black/80 text-slate-200 hover:bg-slate-800"
+                  }`}
+                >
+                  {isMuted ? <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+                </button>
+              )}
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setIsRotated(!isRotated)}
+                  aria-label={isRotated ? "Chuyển về khung dọc" : "Xoay ngang màn hình"}
+                  title={isRotated ? "Chuyển về khung dọc" : "Xoay ngang màn hình để xem to nhất"}
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-amber-400/20 bg-black/80 text-amber-200 shadow-lg transition hover:bg-slate-800 sm:h-9 sm:w-9"
+                >
+                  <RotateCw className="h-3.5 w-3.5 text-amber-400 sm:h-4 sm:w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={requestNativeFullscreen}
+                  aria-label="Bật toàn màn hình trình duyệt"
+                  title="Toàn màn hình trình duyệt"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/80 text-slate-200 shadow-lg transition hover:bg-slate-800 sm:h-9 sm:w-9"
+                >
+                  <Expand className="h-3 w-3 text-red-400 sm:h-3.5 sm:w-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Fullscreen song title banner */}
           {isFullscreen && (
@@ -825,15 +962,6 @@ export const KaraokePlayer = ({
           {isFullscreen && shouldShowChooseSongPrompt && (
             <>
               <div className="absolute inset-0 z-[114] bg-black pointer-events-none" />
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                title="Thu nhỏ màn hình"
-                aria-label="Thu nhỏ màn hình"
-                className="absolute bottom-4 right-4 z-[120] flex h-12 w-12 items-center justify-center rounded-full border border-white/30 bg-black/80 text-white shadow-xl transition hover:bg-slate-800 active:scale-95"
-              >
-                <Minimize2 className="h-6 w-6" />
-              </button>
               <div ref={promptRef} className="absolute left-0 top-0 z-[115] pointer-events-none rounded-2xl border-2 border-amber-300 bg-black/90 px-6 py-4 text-center text-2xl font-black text-amber-200 shadow-[0_0_30px_rgba(251,191,36,0.7)] sm:px-10 sm:py-6 sm:text-4xl">
                 Vui lòng chọn bài
               </div>
@@ -842,19 +970,87 @@ export const KaraokePlayer = ({
         </div>
       </div>
 
-      {/* Member Audio Notice Banner (If Muted on mobile) */}
-      {!isHost && isMuted && !isFullscreen && (
-        <div className="flex items-center justify-between gap-2 p-2.5 bg-red-500/10 border border-red-500/20 rounded-xl text-xs text-red-300">
-          <div className="flex items-center gap-2">
-            <VolumeX className="w-4 h-4 flex-shrink-0" />
-            <span>Bạn đang tắt tiếng. Nhấn nút để bật lại âm thanh.</span>
+      {!isHost && !isFullscreen && (
+        <div className="w-full rounded-2xl border border-white/10 bg-slate-900/70 p-1">
+          <div className="flex items-center gap-2 px-1 py-1.5">
+            <span className="w-9 flex-shrink-0 text-right font-mono text-[10px] text-rose-300">{formattedCurrentTime}</span>
+            <div
+              role="progressbar"
+              aria-label="Tiến trình bài hát"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(playerDuration, 1)}
+              aria-valuenow={Math.min(playerCurrentTime, playerDuration || 0)}
+              aria-valuetext={`${formattedCurrentTime} trên ${formattedDuration}`}
+              className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/15"
+            >
+              <div
+                className="h-full rounded-full bg-rose-400 transition-[width] duration-300"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+            <span className="w-9 flex-shrink-0 font-mono text-[10px] text-slate-400">{formattedDuration}</span>
           </div>
-          <button
-            onClick={toggleMute}
-            className="px-2.5 py-1 bg-red-500 hover:bg-red-600 text-white rounded-lg font-medium text-xs whitespace-nowrap transition"
-          >
-            Bật tiếng
-          </button>
+          <div className={`grid w-full items-center gap-1 ${controlColumns}`}>
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              aria-label="Phóng to toàn màn hình"
+              title="Phóng to toàn màn hình"
+              className={`${isMobileSearchOpen ? "hidden lg:flex" : "flex"} h-9 w-full min-w-0 items-center justify-center gap-1 rounded-xl bg-red-500 px-2 text-[10px] font-bold text-white shadow-lg shadow-red-500/20 transition hover:bg-red-400 active:scale-95 sm:gap-1.5 sm:px-3 sm:text-xs`}
+            >
+              <Maximize2 className="h-3.5 w-3.5 flex-shrink-0 sm:h-4 sm:w-4" />
+              <span className="whitespace-nowrap">Toàn màn hình</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleLocalPlayback}
+              disabled={!playerReady || playback?.state !== "playing"}
+              aria-label={isLocallyPaused ? "Tiếp tục và đồng bộ trên thiết bị này" : "Tạm dừng trên thiết bị này"}
+              title={isLocallyPaused ? "Tiếp tục và đồng bộ theo thiết bị nhanh nhất" : "Chỉ tạm dừng trên thiết bị này"}
+              className={`flex h-9 w-full min-w-0 items-center justify-center gap-1 rounded-xl border px-2 text-[10px] font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-1.5 sm:px-3 sm:text-xs ${
+                isLocallyPaused
+                  ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
+                  : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+              }`}
+            >
+              {isLocallyPaused
+                ? <Play className="h-3.5 w-3.5 flex-shrink-0 fill-current text-emerald-400 sm:h-4 sm:w-4" />
+                : <Pause className="h-3.5 w-3.5 flex-shrink-0 fill-current sm:h-4 sm:w-4" />}
+              <span className="whitespace-nowrap">{isLocallyPaused ? "Tiếp tục" : "Tạm dừng"}</span>
+            </button>
+
+            {!isHost && (
+              <button
+                type="button"
+                onClick={handleSyncThisDevice}
+                disabled={!playerReady}
+                aria-label="Đồng bộ thiết bị này"
+                title="Căn video trên thiết bị này theo thiết bị phát nhanh nhất"
+                className="flex h-9 w-full min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-2 text-[10px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-1.5 sm:px-3 sm:text-xs"
+              >
+                <RotateCw className="h-3.5 w-3.5 flex-shrink-0 text-emerald-400 sm:h-4 sm:w-4" />
+                <span className="whitespace-nowrap">Đồng bộ</span>
+              </button>
+            )}
+
+            {!isHost && (
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={isMuted ? "Bật tiếng" : "Tắt tiếng"}
+                title={isMuted ? "Bật tiếng" : "Tắt tiếng"}
+                className={`flex h-9 w-full min-w-0 items-center justify-center gap-1 rounded-xl border px-2 text-[10px] font-semibold transition active:scale-95 sm:gap-1.5 sm:px-3 sm:text-xs ${
+                  isMuted
+                    ? "border-rose-400/30 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+                    : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
+                }`}
+              >
+                {isMuted ? <VolumeX className="h-3.5 w-3.5 flex-shrink-0 text-rose-300 sm:h-4 sm:w-4" /> : <Volume2 className="h-3.5 w-3.5 flex-shrink-0 sm:h-4 sm:w-4" />}
+                <span className="whitespace-nowrap">{isMuted ? "Bật tiếng" : "Tắt tiếng"}</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -874,7 +1070,7 @@ export const KaraokePlayer = ({
                     playback.state === "playing" ? "bg-emerald-400" : "bg-amber-400"
                   }`}
                 ></span>
-                <span className="capitalize">{playback.state === "playing" ? "Đang phát" : "Tạm dừng"}</span>
+                <span className="capitalize">{isLocallyPaused ? "Tạm dừng trên thiết bị này" : playback.state === "playing" ? "Đang phát" : "Tạm dừng"}</span>
               </span>
               {!isHost && (
                 <span className="text-[11px] font-mono text-slate-500">

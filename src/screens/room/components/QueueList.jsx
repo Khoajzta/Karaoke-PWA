@@ -183,7 +183,7 @@ export const QueueList = ({
   }, [isLimitOpen]);
 
   return (
-    <div className="ambient-card relative z-10 flex h-full flex-col rounded-2xl p-2.5 shadow-xl md:rounded-3xl md:p-4">
+    <div className="ambient-card relative z-10 flex h-full min-h-0 flex-col rounded-2xl p-2.5 shadow-xl md:rounded-3xl md:p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <ListMusic className="h-5 w-5 flex-shrink-0 text-rose-300" />

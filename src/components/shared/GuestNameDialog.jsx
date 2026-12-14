@@ -43,7 +43,7 @@ export const GuestNameDialog = ({
         </button>
 
         <div className="mb-5 pr-8">
-          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/10 text-red-300">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-indigo-300/20 bg-indigo-500/10 text-indigo-200">
             <Music2 className="h-5 w-5" />
           </div>
           <h2 id="guest-name-dialog-title" className="text-xl font-bold text-white">
@@ -57,7 +57,7 @@ export const GuestNameDialog = ({
           <p className="mt-1 flex min-h-5 items-center gap-2 text-sm font-semibold text-slate-100">
             {loadingOwner ? (
               <>
-                <LoaderCircle className="h-4 w-4 animate-spin text-red-400" />
+                <LoaderCircle className="h-4 w-4 animate-spin text-emerald-300" />
                 Đang tìm chủ phòng...
               </>
             ) : ownerName || "Chủ phòng"}
@@ -80,7 +80,7 @@ export const GuestNameDialog = ({
               value={value}
               onChange={onChange}
               disabled={loading}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-center text-base text-white placeholder:text-slate-600 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-center text-base text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
           </div>
 
@@ -89,7 +89,7 @@ export const GuestNameDialog = ({
           <button
             type="submit"
             disabled={loading || loadingOwner || !value.trim()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="ui-primary-button min-h-12 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50"
           >
             <span>{loading ? "Đang vào phòng..." : "Vào phòng"}</span>
             {loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}

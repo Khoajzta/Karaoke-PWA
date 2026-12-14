@@ -47,7 +47,7 @@ export const AppDialog = ({
             <button
               type="button"
               onClick={onCancel}
-              className="min-h-10 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-700"
+              className="min-h-11 rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:bg-slate-700"
             >
               {config.cancelLabel || "Hủy"}
             </button>
@@ -55,7 +55,9 @@ export const AppDialog = ({
           <button
             type="button"
             onClick={onConfirm}
-            className={`min-h-10 rounded-xl px-4 py-2 text-sm font-bold text-white transition ${isDanger ? "bg-rose-600 hover:bg-rose-500" : "bg-gradient-to-r from-red-500 to-rose-500 hover:from-red-600 hover:to-rose-600"}`}
+            className={isDanger
+              ? "min-h-11 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-rose-500"
+              : "ui-primary-button min-h-11 rounded-xl px-4 py-2 text-sm font-bold transition"}
           >
             {config.confirmLabel || (isAlert ? "Đóng" : "Đồng ý")}
           </button>

@@ -8,7 +8,8 @@ import {
   Maximize2,
   Minimize2,
   RotateCw,
-  Expand
+  Expand,
+  Mic2
 } from "lucide-react";
 import { getServerTime, getServerTimeOffset, rtdb, ref, update } from "../../../firebase";
 import { getFastestPlaybackTarget } from "../../../utils/playbackSync";
@@ -777,17 +778,17 @@ export const KaraokePlayer = ({
                 ? { color: "bg-yellow-400", label: "Lệch từ 0,1 đến 0,5 giây" }
                 : { color: "bg-emerald-400", label: "Đồng bộ ổn định" };
 
-  const controlColumns = isMobileSearchOpen ? "grid-cols-3 lg:grid-cols-4" : "grid-cols-4";
+  const controlColumns = isMobileSearchOpen ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-4";
 
   if (!playback?.videoId) {
     return (
-      <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#090C14] p-6 text-center shadow-2xl md:rounded-3xl">
+      <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-indigo-400/20 bg-slate-950 p-6 text-center shadow-xl md:rounded-3xl">
         <div className="player-empty-glow pointer-events-none absolute inset-0" />
         <div className="audio-wave relative mb-5 flex h-12 items-center justify-center gap-1" aria-hidden="true">
           {Array.from({ length: 25 }, (_, index) => (
             <span
               key={index}
-              className={`w-1 rounded-full ${index % 5 === 0 ? "bg-amber-300" : "bg-rose-400"}`}
+              className={`w-1 rounded-full ${index % 5 === 0 ? "bg-indigo-300" : "bg-emerald-400"}`}
               style={{ height: `${10 + ((index * 13) % 30)}px`, opacity: 0.55 + ((index * 7) % 40) / 100 }}
             />
           ))}
@@ -795,7 +796,7 @@ export const KaraokePlayer = ({
         <h3 className="relative mb-1 text-base font-bold text-white md:text-lg">
           Chưa có bài hát nào được chọn
         </h3>
-        <p className="relative mb-4 max-w-sm text-xs text-slate-400 md:text-sm">
+        <p className="relative mb-4 max-w-sm text-sm text-slate-300 md:text-base">
           {isHost
             ? "Tìm kiếm bài hát hoặc dán link YouTube bên cạnh để bắt đầu hát ngay!"
             : "Đang chờ chủ phòng chọn bài hát đầu tiên..."}
@@ -811,7 +812,7 @@ export const KaraokePlayer = ({
         className={
           isFullscreen
             ? "player-fullscreen fixed inset-0 z-[100] bg-black flex items-center justify-center overflow-hidden animate-fade-in"
-            : "relative w-full aspect-video bg-black rounded-2xl md:rounded-3xl overflow-hidden shadow-2xl border border-slate-800"
+            : "relative w-full aspect-video bg-black rounded-2xl md:rounded-3xl overflow-hidden shadow-xl border border-indigo-400/20"
         }
       >
         <div 
@@ -867,7 +868,7 @@ export const KaraokePlayer = ({
                 title="Thu nhỏ màn hình"
                 className="flex min-h-8 items-center gap-1 rounded-full border border-white/15 bg-black/80 px-2 py-1 text-[10px] font-bold text-white shadow-lg transition hover:bg-slate-800 active:scale-95 sm:min-h-9 sm:gap-1.5 sm:px-2.5 sm:text-xs"
               >
-                <Minimize2 className="h-3.5 w-3.5 text-red-400 sm:h-4 sm:w-4" />
+                <Minimize2 className="h-3.5 w-3.5 text-emerald-300 sm:h-4 sm:w-4" />
                 <span>Thu nhỏ</span>
               </button>
 
@@ -925,9 +926,9 @@ export const KaraokePlayer = ({
                   onClick={() => setIsRotated(!isRotated)}
                   aria-label={isRotated ? "Chuyển về khung dọc" : "Xoay ngang màn hình"}
                   title={isRotated ? "Chuyển về khung dọc" : "Xoay ngang màn hình để xem to nhất"}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-amber-400/20 bg-black/80 text-amber-200 shadow-lg transition hover:bg-slate-800 sm:h-9 sm:w-9"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/80 text-slate-200 shadow-lg transition hover:bg-slate-800 sm:h-9 sm:w-9"
                 >
-                  <RotateCw className="h-3.5 w-3.5 text-amber-400 sm:h-4 sm:w-4" />
+                  <RotateCw className="h-3.5 w-3.5 text-slate-300 sm:h-4 sm:w-4" />
                 </button>
                 <button
                   type="button"
@@ -936,7 +937,7 @@ export const KaraokePlayer = ({
                   title="Toàn màn hình trình duyệt"
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/80 text-slate-200 shadow-lg transition hover:bg-slate-800 sm:h-9 sm:w-9"
                 >
-                  <Expand className="h-3 w-3 text-red-400 sm:h-3.5 sm:w-3.5" />
+                  <Expand className="h-3 w-3 text-emerald-300 sm:h-3.5 sm:w-3.5" />
                 </button>
               </div>
             </div>
@@ -947,7 +948,10 @@ export const KaraokePlayer = ({
             <div className="absolute bottom-4 left-4 right-4 z-[110] flex items-center justify-between gap-3 pointer-events-none">
               <div className="bg-black/85 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/15 max-w-[50%] sm:max-w-md shadow-2xl">
                 {titleToDisplay && !isUpcomingSongNotice && <h3 className="text-white font-extrabold text-xs sm:text-sm truncate">{titleToDisplay}</h3>}
-                <p className="text-[10px] sm:text-[11px] text-red-400 font-semibold mt-0.5">🎤 Cùng hát trên mọi thiết bị</p>
+                <p className="mt-1 flex items-center gap-1.5 text-[10px] font-semibold text-emerald-300 sm:text-[11px]">
+                  <Mic2 className="h-3 w-3" aria-hidden="true" />
+                  Cùng hát trên mọi thiết bị
+                </p>
               </div>
             </div>
           )}
@@ -973,7 +977,7 @@ export const KaraokePlayer = ({
       {!isHost && !isFullscreen && (
         <div className="w-full rounded-2xl border border-white/10 bg-slate-900/70 p-1">
           <div className="flex items-center gap-2 px-1 py-1.5">
-            <span className="w-9 flex-shrink-0 text-right font-mono text-[10px] text-rose-300">{formattedCurrentTime}</span>
+            <span className="w-9 flex-shrink-0 text-right font-mono text-[10px] text-emerald-300">{formattedCurrentTime}</span>
             <div
               role="progressbar"
               aria-label="Tiến trình bài hát"
@@ -984,7 +988,7 @@ export const KaraokePlayer = ({
               className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/15"
             >
               <div
-                className="h-full rounded-full bg-rose-400 transition-[width] duration-300"
+                className="h-full rounded-full bg-emerald-400 transition-[width] duration-300"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -996,7 +1000,7 @@ export const KaraokePlayer = ({
               onClick={toggleFullscreen}
               aria-label="Phóng to toàn màn hình"
               title="Phóng to toàn màn hình"
-              className={`${isMobileSearchOpen ? "hidden lg:flex" : "flex"} h-9 w-full min-w-0 items-center justify-center gap-1 rounded-xl bg-red-500 px-2 text-[10px] font-bold text-white shadow-lg shadow-red-500/20 transition hover:bg-red-400 active:scale-95 sm:gap-1.5 sm:px-3 sm:text-xs`}
+              className={`${isMobileSearchOpen ? "hidden lg:flex" : "flex"} min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-2 text-[10px] font-bold text-emerald-100 transition-colors hover:bg-emerald-500/20 sm:gap-1.5 sm:px-3 sm:text-xs`}
             >
               <Maximize2 className="h-3.5 w-3.5 flex-shrink-0 sm:h-4 sm:w-4" />
               <span className="whitespace-nowrap">Toàn màn hình</span>
@@ -1008,7 +1012,7 @@ export const KaraokePlayer = ({
               disabled={!playerReady || playback?.state !== "playing"}
               aria-label={isLocallyPaused ? "Tiếp tục và đồng bộ trên thiết bị này" : "Tạm dừng trên thiết bị này"}
               title={isLocallyPaused ? "Tiếp tục và đồng bộ theo thiết bị nhanh nhất" : "Chỉ tạm dừng trên thiết bị này"}
-              className={`flex h-9 w-full min-w-0 items-center justify-center gap-1 rounded-xl border px-2 text-[10px] font-semibold transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-1.5 sm:px-3 sm:text-xs ${
+              className={`flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-xl border px-2 text-[10px] font-semibold transition-colors active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:gap-1.5 sm:px-3 sm:text-xs ${
                 isLocallyPaused
                   ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
                   : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
@@ -1040,7 +1044,7 @@ export const KaraokePlayer = ({
                 onClick={toggleMute}
                 aria-label={isMuted ? "Bật tiếng" : "Tắt tiếng"}
                 title={isMuted ? "Bật tiếng" : "Tắt tiếng"}
-                className={`flex h-9 w-full min-w-0 items-center justify-center gap-1 rounded-xl border px-2 text-[10px] font-semibold transition active:scale-95 sm:gap-1.5 sm:px-3 sm:text-xs ${
+                className={`flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-xl border px-2 text-[10px] font-semibold transition-colors active:scale-[0.99] sm:gap-1.5 sm:px-3 sm:text-xs ${
                   isMuted
                     ? "border-rose-400/30 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
                     : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10"
@@ -1088,7 +1092,7 @@ export const KaraokePlayer = ({
                 title="Bật/Tắt tự động full màn hình khi qua bài mới"
                 className={`text-[11px] px-2.5 py-1 rounded-lg border flex items-center gap-1 transition ${
                   autoFullscreenEnabled
-                    ? "bg-red-500/20 border-red-500/40 text-red-300 font-semibold"
+                    ? "bg-indigo-500/15 border-indigo-400/30 text-indigo-200 font-semibold"
                     : "bg-slate-800/60 border-slate-700 text-slate-400"
                 }`}
               >

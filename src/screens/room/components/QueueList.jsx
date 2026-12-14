@@ -57,7 +57,7 @@ const SortableQueueItem = ({
       style={style}
       className={`flex items-center gap-2 md:gap-2 p-1.5 md:p-2.5 rounded-xl border transition ${
         isDragging
-          ? "bg-slate-800 border-red-500 shadow-2xl scale-[1.02]"
+          ? "bg-slate-800 border-emerald-400 shadow-xl"
           : "bg-slate-950/70 border-slate-800/80 hover:border-slate-700"
       }`}
     >
@@ -66,7 +66,7 @@ const SortableQueueItem = ({
         <button
           {...attributes}
           {...listeners}
-          className="cursor-grab active:cursor-grabbing text-slate-500 hover:text-red-400 p-1 md:p-1 touch-none"
+          className="cursor-grab active:cursor-grabbing text-slate-500 hover:text-emerald-300 p-1 md:p-1 touch-none"
           title="Kéo thả để sắp xếp"
         >
           <GripVertical className="w-4 h-4" />
@@ -74,7 +74,7 @@ const SortableQueueItem = ({
       )}
 
       {/* Item Order Index */}
-      <span className="font-mono text-xs md:text-xs font-bold text-red-400 w-5 text-center flex-shrink-0">
+      <span className="font-mono text-xs md:text-xs font-bold text-emerald-300 w-5 text-center flex-shrink-0">
         #{index + 1}
       </span>
 
@@ -108,7 +108,7 @@ const SortableQueueItem = ({
             onClick={() => onPlayNow(item)}
             aria-label={`Phát ngay: ${item.title}`}
             title="Phát ngay bài này"
-            className="w-9 h-9 md:w-auto md:h-auto p-0 md:p-1.5 flex items-center justify-center bg-amber-500/20 hover:bg-amber-500 text-amber-400 hover:text-slate-950 rounded-xl active:scale-95 transition"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-300 transition-colors hover:bg-emerald-500 hover:text-slate-950"
           >
             <Play className="w-4 h-4 md:w-3.5 md:h-3.5 fill-current" />
           </button>
@@ -116,7 +116,7 @@ const SortableQueueItem = ({
             onClick={() => onRemove(item)}
             aria-label={`Xóa khỏi danh sách chờ: ${item.title}`}
             title="Xóa bài khỏi danh sách"
-            className="w-9 h-9 md:w-auto md:h-auto p-0 md:p-1.5 flex items-center justify-center hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 rounded-xl active:scale-95 transition"
+            className="flex h-10 w-10 min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-rose-500/20 hover:text-rose-400"
           >
             <Trash2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
           </button>
@@ -186,9 +186,9 @@ export const QueueList = ({
     <div className="ambient-card relative z-10 flex h-full min-h-0 flex-col rounded-2xl p-2.5 shadow-xl md:rounded-3xl md:p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
-          <ListMusic className="h-5 w-5 flex-shrink-0 text-rose-300" />
+          <ListMusic className="h-5 w-5 flex-shrink-0 text-emerald-300" />
           <h3 className="truncate text-base font-bold text-white md:text-sm">Danh Sách Chờ</h3>
-          <span className="rounded-full border border-rose-400/20 bg-rose-400/10 px-2 py-0.5 text-sm font-bold text-rose-200 md:text-xs">
+          <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-sm font-bold text-emerald-200 md:text-xs">
             {queueItems.length}
           </span>
         </div>
@@ -202,9 +202,9 @@ export const QueueList = ({
                 aria-expanded={isLimitOpen}
                 aria-controls={limitSettingsId}
                 title="Giới hạn bài đang chờ mỗi người"
-                className="flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white"
+                className="flex min-h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-slate-300 transition-colors duration-200 hover:bg-white/10 hover:text-white"
               >
-                <Settings2 className="h-3.5 w-3.5 text-rose-300" />
+                <Settings2 className="h-3.5 w-3.5 text-emerald-300" />
                 <span className="hidden sm:inline">{queueLimit} bài/người</span>
               </button>
               {isLimitOpen && (
@@ -240,7 +240,7 @@ export const QueueList = ({
 
       {queueItems.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center py-10 text-center text-slate-500 text-xs">
-          <Music className="w-10 h-10 mb-2 opacity-30 text-red-400" />
+          <Music className="w-10 h-10 mb-2 opacity-30 text-indigo-300" />
           <p className="font-medium text-slate-400">Danh sách chờ đang trống</p>
           <p className="text-[11px] text-slate-500 mt-0.5">
             Hãy tìm bài hát và bấm "Thêm vào danh sách"!

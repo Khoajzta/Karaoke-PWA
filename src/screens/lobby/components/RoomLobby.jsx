@@ -332,20 +332,21 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4rem)] w-full max-w-6xl flex-col justify-center px-4 py-5 md:py-6">
+    <div className="lobby-page mx-auto flex min-h-[calc(100dvh-4rem)] flex-col justify-center py-8 md:py-12">
       {/* Hero Header */}
-      <div className="mb-5 space-y-2 text-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/20 bg-rose-400/10 px-3.5 py-1.5 text-xs font-semibold text-rose-300">
+      <div className="lobby-hero mb-7 space-y-3 text-center md:mb-9 md:text-left">
+        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-200">
           <Sparkles className="w-3.5 h-3.5" />
           <span>Phòng hát đồng bộ theo thời gian thực</span>
         </div>
-        <h1 className="text-3xl font-black tracking-tight text-white md:text-4xl">
-          Hát Karaoke Cùng Nhau <br className="hidden sm:block" />
-          <span className="bg-gradient-to-r from-[#FF4D6D] to-[#FFB703] bg-clip-text text-transparent">
-            Đồng Bộ Không Độ Trễ
+        <h1 className="lobby-title font-display text-4xl leading-tight tracking-normal text-white sm:text-5xl md:max-w-3xl md:text-6xl">
+          Cả phòng cùng hát.
+          <br className="hidden sm:block" />
+          <span className="text-emerald-400">
+            Mọi thiết bị cùng nhịp.
           </span>
         </h1>
-        <p className="mx-auto max-w-xl text-sm text-slate-400 md:text-[15px]">
+        <p className="mx-auto max-w-xl text-sm leading-6 text-slate-300 md:mx-0 md:text-base md:leading-7">
           Mở video trên máy tính hoặc TV, mọi người dùng điện thoại để xem lời và chọn bài hát cùng nhau.
         </p>
         {(!user || user.isAnonymous) && (
@@ -360,9 +361,9 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                 title: "Đăng nhập Host trên thiết bị này",
                 pendingRoomCode: !urlRoomCode ? joinCode.trim().toUpperCase() || null : null
               })}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-200 transition hover:border-red-500/40 hover:bg-slate-800 hover:text-white"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-2.5 text-xs font-semibold text-indigo-100 transition-colors duration-200 hover:border-indigo-300/60 hover:bg-indigo-500/20 hover:text-white"
             >
-              <LogIn className="h-4 w-4 text-red-400" />
+              <LogIn className="h-4 w-4 text-emerald-300" />
               <span>Đăng nhập Host</span>
             </button>
           </div>
@@ -444,9 +445,9 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                   placeholder="Nhập license key"
                   autoComplete="off"
                   aria-label="License key"
-                  className="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-2.5 font-mono text-sm tracking-wider text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:border-rose-400 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-xl border border-white/10 bg-slate-950/70 px-3.5 py-3 font-mono text-base tracking-wider text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
                 />
-                <button type="submit" disabled={redeemingLicense || !licenseKey.trim() || !isConfigured} className="rounded-xl bg-gradient-to-r from-[#FF4D6D] to-rose-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-rose-500/20 transition-all duration-200 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
+                <button type="submit" disabled={redeemingLicense || !licenseKey.trim() || !isConfigured} className="ui-primary-button min-h-11 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50">
                   {redeemingLicense ? "Đang kích hoạt..." : "Kích hoạt key"}
                 </button>
               </form>
@@ -467,15 +468,15 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       {/* Main Action Cards */}
       <div className="mx-auto grid w-full max-w-5xl items-stretch gap-4 md:grid-cols-2">
         {/* Create Room (Host) */}
-        <div className="ambient-card flex h-full flex-col justify-between rounded-3xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-rose-400/30 sm:p-6">
+        <div className="ambient-card lobby-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6">
           <div className="space-y-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF4D6D] to-rose-500 text-white shadow-lg shadow-rose-500/25">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-300/20">
               <Monitor className="w-6 h-6" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 Tạo Phòng Hát Mới
-                <span className="text-[10px] font-bold bg-red-500/20 text-red-300 px-2 py-0.5 rounded-full uppercase border border-red-500/30">
+                <span className="text-[10px] font-bold bg-indigo-500/15 text-indigo-200 px-2 py-0.5 rounded-full uppercase border border-indigo-300/20">
                   Chủ phòng
                 </span>
               </h2>
@@ -486,15 +487,15 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
 
             <ul className="text-xs text-slate-400 space-y-1.5 pt-2">
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                 <span>Điều khiển phát, tạm dừng, tua nhạc</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                 <span>Kéo thả sắp xếp danh sách chờ</span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                 <span>Hiển thị mã QR để khách quét nhanh</span>
               </li>
             </ul>
@@ -503,7 +504,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
           <button
             onClick={handleCreateRoom}
             disabled={loading}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF4D6D] to-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-rose-500/25 transition-all duration-200 hover:brightness-110 active:scale-[0.98] disabled:opacity-50"
+            className="ui-primary-button mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <PlusCircle className="w-4 h-4" />
             <span>{loading ? "Đang tạo phòng..." : "Tạo phòng hát"}</span>
@@ -511,9 +512,9 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         </div>
 
         {/* Join Room (Member) */}
-        <div className="ambient-card flex h-full flex-col justify-between rounded-3xl p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/20 sm:p-6">
+        <div className="ambient-card lobby-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6">
           <div className="space-y-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500/30 to-rose-500/25 text-rose-300 ring-1 ring-white/10">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-300/20">
               <Smartphone className="w-6 h-6" />
             </div>
             <div>
@@ -540,12 +541,12 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                   placeholder="VD: KARA88"
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-center font-mono text-lg font-bold tracking-widest text-rose-300 placeholder-slate-600 focus:border-rose-400 focus:outline-none"
+                  className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-center font-mono text-lg font-bold tracking-widest text-emerald-200 placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setIsScannerOpen(true)}
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-2.5 text-sm font-semibold text-rose-200 transition-all duration-200 hover:border-rose-400/40 hover:bg-rose-400/15"
+                  className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-indigo-300/25 bg-indigo-500/10 px-4 py-2.5 text-sm font-semibold text-indigo-100 transition-colors duration-200 hover:border-indigo-300/50 hover:bg-indigo-500/20"
                 >
                   <QrCode className="h-4 w-4" />
                   <span>Quét mã QR phòng bằng camera</span>
@@ -565,7 +566,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                     placeholder="Nhập tên của bạn"
                     value={guestName}
                     onChange={handleGuestNameChange}
-                    className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-2.5 text-center text-sm text-white placeholder-slate-600 focus:border-rose-400 focus:outline-none"
+                    className="w-full rounded-xl border border-white/10 bg-slate-950/70 px-4 py-3 text-center text-base text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
                   />
                 </div>
               )}
@@ -573,10 +574,10 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
               <button
                 type="submit"
                 disabled={loading || !joinCode || ((!user || user.isAnonymous) && !guestName.trim())}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition-all duration-200 hover:bg-white/10 active:scale-[0.98] disabled:opacity-50"
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-100 transition-colors duration-200 hover:bg-emerald-500/20 active:bg-emerald-500/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <span>{loading ? "Đang vào..." : "Tham Gia Phòng"}</span>
-                <ArrowRight className="w-4 h-4 text-red-400" />
+                <span>{loading ? "Đang vào..." : "Tham gia phòng"}</span>
+                <ArrowRight className="w-4 h-4" />
               </button>
             </form>
           </div>
@@ -608,15 +609,15 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       {/* Feature highlights */}
       <div className="mx-auto mt-6 grid w-full max-w-5xl grid-cols-1 gap-4 text-center sm:grid-cols-3 sm:gap-6">
         <div className="flex items-start gap-3 text-left sm:justify-center">
-          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-rose-500/30 to-orange-400/20 text-rose-300 ring-1 ring-white/10"><Radio className="h-4 w-4" /></div>
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-300/15"><Radio className="h-4 w-4" /></div>
           <div><div className="mb-1 text-sm font-bold text-slate-200">Video khớp trên mọi thiết bị</div><p className="text-xs text-slate-400">Mọi người cùng xem video ở gần như một thời điểm.</p></div>
         </div>
         <div className="flex items-start gap-3 text-left sm:justify-center">
-          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500/30 to-rose-400/20 text-violet-200 ring-1 ring-white/10"><Music className="h-4 w-4" /></div>
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-300/15"><Music className="h-4 w-4" /></div>
           <div><div className="mb-1 text-sm font-bold text-slate-200">Âm thanh dễ điều chỉnh</div><p className="text-xs text-slate-400">Mỗi người có thể tự bật hoặc tắt tiếng trên điện thoại.</p></div>
         </div>
         <div className="flex items-start gap-3 text-left sm:justify-center">
-          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-amber-400/30 to-rose-400/20 text-amber-200 ring-1 ring-white/10"><HelpCircle className="h-4 w-4" /></div>
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-300/15"><HelpCircle className="h-4 w-4" /></div>
           <div><div className="mb-1 text-sm font-bold text-slate-200">Giữ màn hình luôn sáng</div><p className="text-xs text-slate-400">Màn hình điện thoại hạn chế tự tắt khi bạn đang hát.</p></div>
         </div>
       </div>

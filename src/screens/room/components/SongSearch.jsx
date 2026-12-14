@@ -516,7 +516,7 @@ export const SongSearch = ({
           type="button"
           onClick={onBack}
           aria-label="Quay lại"
-          className="mobile-search-back hidden min-h-11 flex-shrink-0 items-center gap-0.5 -ml-2.5 mb-2 px-2.5 rounded-xl text-red-500 active:bg-red-500/10 transition-colors"
+          className="mobile-search-back hidden min-h-11 flex-shrink-0 items-center gap-0.5 -ml-2.5 mb-2 px-2.5 rounded-xl text-emerald-300 active:bg-emerald-500/10 transition-colors"
         >
           <ChevronLeft className="w-7 h-7 -ml-1" strokeWidth={2.75} aria-hidden="true" />
           <span className="text-[17px] font-medium tracking-tight">Quay lại</span>
@@ -527,9 +527,9 @@ export const SongSearch = ({
         <button
           onClick={() => setActiveTab("search")}
           aria-label="Tìm kiếm bài hát"
-          className={`flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
+            className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
             activeTab === "search"
-              ? "border border-rose-300/15 bg-white/10 text-white shadow-sm"
+              ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-100 shadow-sm"
               : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
           }`}
         >
@@ -540,9 +540,9 @@ export const SongSearch = ({
         <button
           onClick={() => setActiveTab("favorites")}
           aria-label={`Bài hát yêu thích, ${favorites.length}`}
-          className={`flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
+            className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
             activeTab === "favorites"
-              ? "border border-rose-300/15 bg-white/10 text-white shadow-sm"
+              ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-100 shadow-sm"
               : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
           }`}
         >
@@ -554,9 +554,9 @@ export const SongSearch = ({
           onClick={() => setActiveTab("url")}
           aria-label="Dán liên kết YouTube"
           title="Dán link YouTube"
-          className={`flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
+            className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
             activeTab === "url"
-              ? "border border-rose-300/15 bg-white/10 text-white shadow-sm"
+              ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-100 shadow-sm"
               : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
           }`}
         >
@@ -590,13 +590,13 @@ export const SongSearch = ({
                   setSearchResults([]);
                   setSearchError("");
                 }}
-                className="w-full rounded-xl border border-white/10 bg-slate-950/70 py-2.5 pl-3 pr-20 text-xs text-white placeholder:text-slate-500 focus:border-rose-400 focus:outline-none"
+                className="w-full rounded-xl border border-white/10 bg-slate-950/70 py-3 pl-3 pr-28 text-base text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
               />
               <button
                 type="submit"
                 aria-label="Tìm kiếm"
                 disabled={isSearching || !searchQuery.trim()}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg bg-rose-500 p-2 text-white transition-all duration-200 hover:bg-rose-600 disabled:opacity-50"
+                className="ui-primary-button absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
               </button>
@@ -606,7 +606,7 @@ export const SongSearch = ({
                 disabled={isSearching || isFinalizingSpeech}
                 aria-label={isFinalizingSpeech ? "Đang xử lý tìm kiếm bằng giọng nói" : isListening ? "Dừng tìm kiếm bằng giọng nói" : "Tìm kiếm bằng giọng nói"}
                 title={isFinalizingSpeech ? "Đang xử lý" : isListening ? "Dừng nghe" : "Tìm kiếm bằng giọng nói"}
-                className={`absolute right-10 top-1/2 -translate-y-1/2 rounded-lg p-2 transition-all duration-200 disabled:opacity-60 ${isListening && !isFinalizingSpeech ? "bg-rose-500 text-white shadow-lg shadow-rose-500/30" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}
+                className={`absolute right-12 top-1/2 -translate-y-1/2 rounded-lg p-2 transition-all duration-200 disabled:opacity-60 ${isListening && !isFinalizingSpeech ? "bg-rose-500 text-white shadow-lg shadow-rose-500/30" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}
               >
                 {isListening && !isFinalizingSpeech && <span className="absolute inset-0 rounded-lg bg-red-400/50 animate-ping pointer-events-none" aria-hidden="true" />}
                 {isFinalizingSpeech ? <Loader2 className="relative z-10 w-3.5 h-3.5 animate-spin" /> : <Mic className="relative z-10 w-3.5 h-3.5" />}
@@ -620,7 +620,7 @@ export const SongSearch = ({
               type="button"
               aria-pressed={includeKaraokeKeyword}
               onClick={() => setIncludeKaraokeKeyword(true)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${includeKaraokeKeyword ? "border-red-500/50 bg-red-500/15 text-red-300" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+              className={`min-h-11 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
             >
               Karaoke
             </button>
@@ -628,7 +628,7 @@ export const SongSearch = ({
               type="button"
               aria-pressed={!includeKaraokeKeyword}
               onClick={() => setIncludeKaraokeKeyword(false)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${!includeKaraokeKeyword ? "border-red-500/50 bg-red-500/15 text-red-300" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+              className={`min-h-11 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${!includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
             >
               Không karaoke
             </button>
@@ -676,7 +676,7 @@ export const SongSearch = ({
             {!searchQuery.trim() && searchResults.length === 0 && !isSearching && (
               <div className="space-y-2 pb-2">
                 <div className="flex items-center gap-2 px-1 pb-1">
-                  <Sparkles className="h-4 w-4 text-amber-300" />
+                  <Sparkles className="h-4 w-4 text-indigo-200" />
                   <h4 className="text-xs font-bold text-slate-200">Bài hát gợi ý</h4>
                   <span className="text-[10px] text-slate-500">Chạm để tìm ngay</span>
                 </div>
@@ -689,9 +689,9 @@ export const SongSearch = ({
                       setSearchResults([]);
                       handleSearch(null, title);
                     }}
-                    className="group flex w-full items-center gap-3 rounded-xl border border-white/5 bg-white/[0.025] p-2.5 text-left transition-all duration-200 hover:border-rose-400/20 hover:bg-white/[0.06]"
+                    className="group flex w-full items-center gap-3 rounded-xl border border-white/5 bg-white/[0.025] p-2.5 text-left transition-colors duration-200 hover:border-indigo-300/25 hover:bg-indigo-500/[0.06]"
                   >
-                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-rose-500/20 to-violet-500/20 text-rose-300 ring-1 ring-white/5">
+                    <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-300/15">
                       <Music className="h-3.5 w-3.5" />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-300 group-hover:text-white">{title}</span>
@@ -703,7 +703,7 @@ export const SongSearch = ({
 
             {searchQuery.trim() && searchResults.length === 0 && !isSearching && !searchError && (
               <div className="py-6 text-center text-xs text-slate-500">
-                <Sparkles className="mx-auto mb-2 h-8 w-8 text-rose-400 opacity-30" />
+                <Sparkles className="mx-auto mb-2 h-8 w-8 text-indigo-300 opacity-45" />
                 <span>Chưa có kết quả phù hợp. Thử cách tìm khác nhé.</span>
               </div>
             )}
@@ -734,7 +734,7 @@ export const SongSearch = ({
                       title={isFavorite(item.videoId) ? "Bỏ khỏi yêu thích" : "Lưu vào yêu thích trên thiết bị này"}
                       aria-label={isFavorite(item.videoId) ? "Bỏ bài hát khỏi danh sách yêu thích" : "Lưu bài hát vào danh sách yêu thích"}
                       aria-pressed={isFavorite(item.videoId)}
-                      className={`w-9 h-9 md:w-auto md:h-auto p-0 md:p-1.5 flex items-center justify-center rounded-xl active:scale-95 transition ${isFavorite(item.videoId) ? "text-pink-400 bg-pink-500/10" : "text-slate-400 hover:text-pink-400 hover:bg-pink-500/10"}`}
+                      className={`h-11 w-11 md:h-auto md:w-auto md:min-h-11 md:min-w-11 p-0 md:p-1.5 flex items-center justify-center rounded-xl transition-colors ${isFavorite(item.videoId) ? "text-pink-400 bg-pink-500/10" : "text-slate-400 hover:text-pink-400 hover:bg-pink-500/10"}`}
                     >
                       <Heart className={`w-4 h-4 md:w-3.5 md:h-3.5 ${isFavorite(item.videoId) ? "fill-current" : ""}`} />
                     </button>
@@ -745,7 +745,7 @@ export const SongSearch = ({
                         disabled={isCurrentlyPlaying}
                         title={isCurrentlyPlaying ? "Đang phát" : "Phát ngay lập tức"}
                         aria-label={isCurrentlyPlaying ? `Đang phát: ${item.title}` : `Phát ngay: ${item.title}`}
-                        className={`w-9 h-9 md:w-auto md:h-auto p-0 md:p-1.5 flex items-center justify-center rounded-xl shadow-sm transition ${isCurrentlyPlaying ? "bg-emerald-500 text-white cursor-default" : "bg-amber-500 hover:bg-amber-600 text-slate-950 active:scale-95"}`}
+                        className={`h-11 w-11 md:h-auto md:w-auto md:min-h-11 md:min-w-11 p-0 md:p-1.5 flex items-center justify-center rounded-xl transition-colors ${isCurrentlyPlaying ? "bg-indigo-700 text-white cursor-default" : "bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25"}`}
                       >
                         {isCurrentlyPlaying
                           ? <Pause className="w-3.5 h-3.5 fill-current" />
@@ -757,12 +757,12 @@ export const SongSearch = ({
                       disabled={queueLimitReached}
                       aria-label={`${isJustAdded ? "Đã thêm" : "Thêm vào danh sách chờ"}: ${item.title}`}
                       title={queueLimitReached ? queueLimitMessage : "Thêm vào danh sách chờ"}
-                      className={`w-9 h-9 md:w-auto md:h-auto p-0 md:p-1.5 flex items-center justify-center rounded-xl shadow-sm transition ${
+                      className={`h-11 w-11 md:h-auto md:w-auto md:min-h-11 md:min-w-11 p-0 md:p-1.5 flex items-center justify-center rounded-xl shadow-sm transition-colors ${
                         queueLimitReached
                           ? "cursor-not-allowed bg-slate-700 text-slate-400"
                           : isJustAdded
-                            ? "bg-emerald-500 text-white active:scale-95"
-                            : "bg-red-500 text-white active:scale-95 hover:bg-red-600"
+                            ? "bg-emerald-500 text-slate-950"
+                            : "bg-emerald-500 text-slate-950 active:scale-[0.99] hover:bg-emerald-400"
                       }`}
                     >
                       {isJustAdded ? <Check className="w-4 h-4 md:w-3.5 md:h-3.5" /> : <Plus className="w-4 h-4 md:w-3.5 md:h-3.5" />}
@@ -805,7 +805,7 @@ export const SongSearch = ({
                   title="Xóa khỏi yêu thích"
                   aria-label="Xóa khỏi yêu thích"
                   aria-pressed="true"
-                  className="w-9 h-9 md:w-auto md:h-auto p-0 md:p-1.5 flex items-center justify-center text-pink-400 hover:bg-pink-500/10 rounded-xl transition"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-pink-400 transition-colors hover:bg-pink-500/10 md:min-h-11 md:min-w-11"
                 >
                   <Heart className="w-4 h-4 md:w-3.5 md:h-3.5 fill-current" />
                 </button>
@@ -815,12 +815,12 @@ export const SongSearch = ({
                   disabled={queueLimitReached}
                   title={queueLimitReached ? queueLimitMessage : isJustAdded ? "Đã thêm vào danh sách chờ" : "Thêm bài yêu thích vào danh sách chờ"}
                   aria-label={isJustAdded ? "Đã thêm vào danh sách chờ" : "Thêm bài yêu thích vào danh sách chờ"}
-                  className={`w-9 h-9 md:w-auto md:h-auto p-0 md:p-1.5 flex items-center justify-center rounded-xl shadow-sm transition ${
+                  className={`flex h-11 w-11 items-center justify-center rounded-xl shadow-sm transition-colors md:min-h-11 md:min-w-11 ${
                     queueLimitReached
                       ? "cursor-not-allowed bg-slate-700 text-slate-400"
                       : isJustAdded
-                        ? "bg-emerald-500 text-white active:scale-95"
-                        : "bg-red-500 text-white active:scale-95 hover:bg-red-600"
+                        ? "bg-emerald-500 text-slate-950"
+                        : "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
                   }`}
                 >
                   {isJustAdded ? <Check className="w-4 h-4 md:w-3.5 md:h-3.5" /> : <Plus className="w-4 h-4 md:w-3.5 md:h-3.5" />}
@@ -842,7 +842,7 @@ export const SongSearch = ({
                 placeholder="Dán link (VD: youtube.com/watch?v=... hoặc youtu.be/...)"
                 value={urlInput}
                 onChange={handleUrlChange}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-24 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-24 py-3 text-base text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
               />
               <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 <button
@@ -850,14 +850,14 @@ export const SongSearch = ({
                   onClick={handlePasteClipboard}
                   aria-label="Dán liên kết từ clipboard"
                   title="Dán từ Clipboard"
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition text-[10px]"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-[10px] text-slate-400 transition hover:bg-slate-800 hover:text-white"
                 >
-                  <ClipboardPaste className="w-3.5 h-3.5 text-red-400" />
+                  <ClipboardPaste className="w-3.5 h-3.5 text-emerald-300" />
                 </button>
                 <button
                   type="submit"
                   disabled={isResolvingUrl || !urlInput.trim()}
-                  className="px-2.5 py-1.5 bg-red-500 hover:bg-red-600 text-white rounded-lg text-xs font-semibold transition disabled:opacity-40 flex items-center gap-1"
+                  className="ui-primary-button min-h-10 px-3 py-1.5 rounded-lg text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 flex items-center gap-1"
                 >
                   {isResolvingUrl ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -880,7 +880,7 @@ export const SongSearch = ({
 
           {/* Compact, Beautiful Preview Card that is NEVER clipped or covered */}
           {urlPreview ? (
-            <div className="p-3 bg-slate-950 border border-red-500/40 rounded-2xl space-y-3 animate-fade-in shadow-xl flex-shrink-0">
+            <div className="p-3 bg-slate-950 border border-indigo-400/30 rounded-2xl space-y-3 animate-fade-in shadow-xl flex-shrink-0">
               <div className="flex items-center gap-3">
                 <img
                   src={urlPreview.thumbnail}
@@ -891,7 +891,7 @@ export const SongSearch = ({
                   <h4 className="text-xs font-bold text-white line-clamp-2" title={urlPreview.title}>
                     {urlPreview.title}
                   </h4>
-                  <p className="text-[10px] text-red-400 font-medium mt-1 truncate">
+                  <p className="text-[10px] text-indigo-200 font-medium mt-1 truncate">
                     {urlPreview.authorName || "YouTube"}
                   </p>
                 </div>
@@ -904,7 +904,7 @@ export const SongSearch = ({
                   onClick={() => handleAdd(urlPreview)}
                   disabled={queueLimitReached}
                   title={queueLimitReached ? queueLimitMessage : "Thêm vào danh sách chờ"}
-                  className={`flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 px-3 rounded-xl shadow-lg transition ${queueLimitReached ? "cursor-not-allowed bg-slate-700 text-slate-400" : "bg-red-500 text-white shadow-red-500/25 hover:bg-red-600 active:scale-95"}`}
+                  className={`min-h-11 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 px-3 rounded-xl transition ${queueLimitReached ? "cursor-not-allowed bg-slate-700 text-slate-400" : "ui-primary-button active:scale-[0.99]"}`}
                 >
                   <Plus className="w-4 h-4" />
                   <span>{queueLimitReached ? "Đã đủ lượt" : "Vào danh sách"}</span>
@@ -924,7 +924,7 @@ export const SongSearch = ({
                   <button
                     type="button"
                     onClick={() => handleDirectPlay(urlPreview)}
-                    className={`flex items-center justify-center gap-1.5 active:scale-95 text-xs font-bold py-2.5 px-3 rounded-xl shadow-lg transition ${playback?.videoId === urlPreview.videoId && playback?.state === "playing" ? "bg-emerald-500 hover:bg-emerald-600 text-white" : "bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 shadow-amber-500/25"}`}
+                    className="min-h-11 flex items-center justify-center gap-1.5 rounded-xl border border-indigo-300/25 bg-indigo-500/10 px-3 py-2.5 text-xs font-bold text-indigo-100 transition-colors hover:bg-indigo-500/20"
                   >
                     {playback?.videoId === urlPreview.videoId && playback?.state === "playing"
                       ? <Pause className="w-4 h-4 fill-current" />
@@ -935,8 +935,8 @@ export const SongSearch = ({
               </div>
             </div>
           ) : (
-            <p className="text-[11px] text-slate-500 text-center py-4">
-              💡 Dán bất kỳ link YouTube nào vào đây để nạp bài mà không tốn quota API.
+            <p className="text-[11px] text-slate-400 text-center py-4">
+              Dán link YouTube để xem trước bài hát mà không cần tìm kiếm.
             </p>
           )}
         </div>

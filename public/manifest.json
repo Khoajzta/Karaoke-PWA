@@ -1,16 +1,16 @@
 {
-  "short_name": "KaraSync",
-  "name": "Karaoke Đồng Bộ Thời Gian Thực",
+  "short_name": "Hát cùng nhau",
+  "name": "Hát cùng nhau — Karaoke đồng bộ",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "/icon-green.svg",
       "type": "image/svg+xml",
       "sizes": "any"
     }
   ],
   "start_url": "/",
-  "background_color": "#020617",
-  "theme_color": "#020617",
+  "background_color": "#0F0F23",
+  "theme_color": "#0F0F23",
   "display": "standalone",
   "orientation": "portrait"
 }

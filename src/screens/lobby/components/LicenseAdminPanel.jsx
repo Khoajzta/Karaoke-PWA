@@ -157,15 +157,15 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
             <form onSubmit={handleGenerate} className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
               <label className="block text-xs font-medium text-slate-300">
                 Gói thời hạn
-                <select value={months} onChange={(event) => setMonths(Number(event.target.value))} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none">
+                <select value={months} onChange={(event) => setMonths(Number(event.target.value))} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none">
                   {LICENSE_PLANS.map((plan) => <option key={plan} value={plan}>{plan} tháng</option>)}
                 </select>
               </label>
               <label className="block text-xs font-medium text-slate-300">
                 Số lượng (tối đa {MAX_BATCH_SIZE})
-                <input type="number" min="1" max={MAX_BATCH_SIZE} value={count} onChange={(event) => setCount(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white focus:border-red-500 focus:outline-none" />
+              <input type="number" min="1" max={MAX_BATCH_SIZE} value={count} onChange={(event) => setCount(event.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white focus:border-emerald-400 focus:outline-none" />
               </label>
-              <button type="submit" disabled={generating} className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-600 disabled:opacity-60">
+              <button type="submit" disabled={generating} className="ui-primary-button min-h-11 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60">
                 {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
                 {generating ? "Đang tạo..." : "Tạo key"}
               </button>
@@ -195,7 +195,7 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
                 <h3 className="text-sm font-bold text-white">Danh sách key</h3>
                 <p className="mt-1 text-xs text-slate-400">{loading ? "Đang tải..." : `${rows.length} license`}</p>
               </div>
-              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo UID" aria-label="Tìm license theo UID" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-red-500 focus:outline-none sm:max-w-72" />
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm theo UID" aria-label="Tìm license theo UID" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none sm:max-w-72" />
             </div>
 
             <div className="max-h-[55dvh] overflow-auto rounded-2xl border border-slate-800 lg:min-h-0 lg:max-h-none lg:flex-1">

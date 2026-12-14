@@ -143,7 +143,7 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
           />
           {!error && (
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="h-52 w-52 max-h-[75%] max-w-[75%] rounded-2xl border-2 border-red-400 shadow-[0_0_0_999px_rgba(2,6,23,0.35)]" />
+              <div className="h-52 w-52 max-h-[75%] max-w-[75%] rounded-2xl border-2 border-emerald-400 shadow-[0_0_0_999px_rgba(2,6,23,0.35)]" />
             </div>
           )}
           {error && (
@@ -168,8 +168,8 @@ export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
           {error
             ? <AlertCircle className="h-4 w-4 flex-shrink-0 text-amber-400" />
             : status.startsWith("Đang")
-              ? <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-red-400" />
-              : <Camera className="h-4 w-4 flex-shrink-0 text-red-400" />}
+              ? <Loader2 className="h-4 w-4 flex-shrink-0 animate-spin text-emerald-300" />
+              : <Camera className="h-4 w-4 flex-shrink-0 text-emerald-300" />}
           <span>{error ? "Bạn vẫn có thể đóng cửa sổ và nhập mã phòng." : status}</span>
         </div>
       </div>

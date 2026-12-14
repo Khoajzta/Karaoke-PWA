@@ -141,7 +141,7 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
                   placeholder="Nhập tên của bạn (VD: Tuấn Ca Sĩ)..."
                   value={guestName}
                   onChange={(e) => setGuestName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-700/80 rounded-xl pl-10 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-red-500"
+                  className="w-full bg-slate-950 border border-slate-700/80 rounded-xl pl-10 pr-4 py-3 text-base text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
                 />
               </div>
             </div>
@@ -149,7 +149,7 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
             <button
               type="submit"
               disabled={loading || !isConfigured}
-              className="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-red-500/20 to-rose-500/20 hover:from-red-500 hover:to-rose-500 text-red-300 hover:text-white font-semibold py-2.5 px-4 rounded-xl transition border border-red-500/30 disabled:opacity-50 active:scale-[0.98] text-xs"
+              className="ui-primary-button min-h-12 w-full flex items-center justify-center gap-2 font-semibold py-2.5 px-4 rounded-xl transition-colors disabled:cursor-not-allowed disabled:opacity-50 text-sm"
             >
               {isCreatingRoom ? (
                 <>

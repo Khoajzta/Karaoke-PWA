@@ -188,7 +188,7 @@ export const HostControls = ({
     <div className="ambient-card flex flex-col gap-3 rounded-2xl p-2 shadow-xl sm:p-4">
       {/* Top row: Progress bar */}
       <div className="flex items-center gap-2 sm:gap-3">
-        <span className="w-9 text-right font-mono text-[10px] text-rose-300 sm:w-10 sm:text-xs">
+        <span className="w-9 text-right font-mono text-[10px] text-emerald-300 sm:w-10 sm:text-xs">
           {formatTime(displayedTime)}
         </span>
         <input
@@ -203,8 +203,8 @@ export const HostControls = ({
           onPointerUp={commitScrub}
           onKeyUp={commitScrub}
           onBlur={commitScrub}
-          className="media-seek h-1.5 min-w-16 flex-1 cursor-pointer accent-rose-400 disabled:cursor-not-allowed disabled:opacity-50"
-          style={{ background: `linear-gradient(to right, #FF4D6D 0%, #FF4D6D ${progressPercent}%, rgba(255,255,255,0.14) ${progressPercent}%, rgba(255,255,255,0.14) 100%)` }}
+          className="media-seek h-1.5 min-w-16 flex-1 cursor-pointer accent-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${progressPercent}%, rgba(255,255,255,0.14) ${progressPercent}%, rgba(255,255,255,0.14) 100%)` }}
         />
         <span className="w-9 font-mono text-[10px] text-slate-400 sm:w-10 sm:text-xs">
           {formatTime(duration)}
@@ -240,7 +240,7 @@ export const HostControls = ({
               onClick={handlePause}
               aria-label="Tạm dừng"
               disabled={!hasVideo}
-              className="flex min-h-10 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 shadow-lg shadow-amber-400/20 transition-all duration-200 hover:bg-amber-300 active:scale-95 disabled:pointer-events-none disabled:opacity-60 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+              className="flex min-h-11 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-bold text-slate-100 transition-colors duration-200 hover:bg-white/10 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
             >
               <Pause className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
               <span className="whitespace-nowrap">Tạm dừng</span>
@@ -250,7 +250,7 @@ export const HostControls = ({
               onClick={handlePlay}
               aria-label="Phát nhạc"
               disabled={!hasVideo}
-              className="flex min-h-10 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-r from-[#FF4D6D] to-rose-500 px-3.5 py-2 text-xs font-bold text-white shadow-lg shadow-rose-500/25 transition-all duration-200 hover:brightness-110 active:scale-95 disabled:pointer-events-none disabled:opacity-60 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+              className="ui-primary-button flex min-h-11 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
             >
               <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
               <span className="whitespace-nowrap">Phát nhạc</span>
@@ -271,7 +271,7 @@ export const HostControls = ({
             onClick={() => onNextSong?.()}
             aria-label="Qua bài tiếp theo"
             title="Qua bài tiếp theo"
-            className="flex min-h-10 flex-shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-2.5 py-2 text-xs font-semibold text-rose-300 transition-all duration-200 hover:bg-white/10 active:scale-95 sm:px-3 sm:py-2.5 sm:text-sm"
+            className="flex min-h-11 flex-shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-indigo-300/20 bg-indigo-500/10 px-2.5 py-2 text-xs font-semibold text-indigo-200 transition-colors duration-200 hover:bg-indigo-500/20 active:scale-[0.99] sm:px-3 sm:py-2.5 sm:text-sm"
           >
             <span className="whitespace-nowrap">Qua bài</span>
             <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -290,7 +290,7 @@ export const HostControls = ({
               title="Mở video toàn màn hình"
               className="flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-1.5 py-2 text-[10px] font-semibold text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50 sm:px-2.5 sm:text-xs"
             >
-              <Maximize2 className="h-4 w-4 text-rose-300" />
+              <Maximize2 className="h-4 w-4 text-indigo-200" />
               <span className="whitespace-nowrap">Toàn màn hình</span>
             </button>
           )}
@@ -299,7 +299,7 @@ export const HostControls = ({
             onClick={handleToggleMemberMute}
             aria-label={isMemberMuted ? "Bật âm thanh trên thiết bị thành viên" : "Tắt âm thanh trên thiết bị thành viên"}
             title={isMemberMuted ? "Bấm để bật tiếng trên tất cả điện thoại" : "Bấm để tắt tiếng trên tất cả điện thoại"}
-            className={`flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 py-2 text-[10px] font-bold transition-all duration-200 active:scale-95 sm:px-2.5 sm:py-2.5 sm:text-xs ${
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 py-2 text-[10px] font-bold transition-all duration-200 active:scale-[0.99] sm:px-2.5 sm:py-2.5 sm:text-xs ${
               isMemberMuted
                 ? "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
                 : "bg-white/5 hover:bg-white/10 text-slate-300 border-white/10"
@@ -323,15 +323,15 @@ export const HostControls = ({
             onClick={handleToggleMemberFullscreen}
             aria-label={isMemberFs ? "Thu nhỏ trên thiết bị thành viên" : "Phóng to trên thiết bị thành viên"}
             title={isMemberFs ? "Bấm để thu nhỏ màn hình trên tất cả điện thoại" : "Bấm để phóng to màn hình trên tất cả điện thoại"}
-            className={`flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 py-2 text-[10px] font-bold transition-all duration-200 active:scale-95 sm:px-2.5 sm:py-2.5 sm:text-xs ${
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 py-2 text-[10px] font-bold transition-all duration-200 active:scale-[0.99] sm:px-2.5 sm:py-2.5 sm:text-xs ${
               isFullscreen ? "w-full" : "col-span-2 mx-auto w-1/2 sm:col-span-1 sm:w-full"
             } ${
               isMemberFs
-                ? "bg-red-500 text-white border-red-400 shadow-lg shadow-red-500/30"
+                ? "bg-indigo-700 text-white border-indigo-300 shadow-lg shadow-indigo-500/20"
                 : "bg-white/5 hover:bg-white/10 text-slate-300 border-white/10"
             }`}
           >
-            <Smartphone className="h-3.5 w-3.5 flex-shrink-0 text-red-400" />
+            <Smartphone className="h-3.5 w-3.5 flex-shrink-0 text-indigo-200" />
             {isMemberFs ? (
               <>
                 <Minimize2 className="h-3 w-3 flex-shrink-0" />

@@ -816,14 +816,14 @@ export function App() {
   if (authLoading && isConfigured) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-center p-4">
-        <div className="w-12 h-12 rounded-full border-4 border-red-500/20 border-t-red-500 animate-spin mb-4"></div>
+        <div className="w-12 h-12 rounded-full border-4 border-emerald-500/20 border-t-emerald-400 animate-spin mb-4"></div>
         <p className="text-sm font-semibold text-slate-300">Đang mở ứng dụng...</p>
       </div>
     );
   }
 
   return (
-    <div className="app-shell min-h-screen text-slate-100 flex flex-col font-sans selection:bg-rose-500 selection:text-white">
+    <div className="app-shell min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
       {/* Top Navigation: Hidden when player is in fullscreen mode */}
       {!isPlayerFullscreen && (
         <Navbar
@@ -866,7 +866,7 @@ export function App() {
         ) : roomLoading && !roomData ? (
           /* Loading Room State */
           <div className="flex-1 flex flex-col items-center justify-center py-20 px-4 text-center">
-            <div className="w-14 h-14 rounded-full border-4 border-red-500/20 border-t-red-500 animate-spin mb-4"></div>
+            <div className="w-14 h-14 rounded-full border-4 border-emerald-500/20 border-t-emerald-400 animate-spin mb-4"></div>
             <h3 className="text-xl font-bold text-white mb-1">
               Đang kết nối phòng {currentRoomId}...
             </h3>
@@ -888,7 +888,7 @@ export function App() {
             <div className="flex gap-3">
               <button
                 onClick={() => window.location.reload()}
-                className="flex items-center gap-2 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl text-xs font-semibold shadow-lg shadow-red-500/20 transition"
+                className="ui-primary-button flex min-h-11 items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold transition"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Tải lại trang</span>
@@ -941,9 +941,9 @@ export function App() {
                     <div className="lg:hidden flex bg-slate-900 p-1 rounded-xl border border-slate-800">
                       <button
                         onClick={() => setHostMobileTab("queue")}
-                        className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition ${
+                        className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                           hostMobileTab === "queue"
-                            ? "bg-red-500 text-white shadow-md shadow-red-500/25"
+                            ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/15"
                             : "text-slate-400 hover:text-white"
                         }`}
                       >
@@ -953,9 +953,9 @@ export function App() {
 
                       <button
                         onClick={() => setHostMobileTab("search")}
-                        className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition ${
+                        className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                           hostMobileTab === "search"
-                            ? "bg-red-500 text-white shadow-md shadow-red-500/25"
+                            ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/15"
                             : "text-slate-400 hover:text-white"
                         }`}
                       >
@@ -1031,7 +1031,7 @@ export function App() {
               <div className="grid min-h-0 grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch -mb-3 md:-mb-6 pb-[env(safe-area-inset-bottom)] lg:mb-0 lg:items-start lg:pb-6">
                 {/* Left/Top: KaraokePlayer & Mobile Tabs */}
                 <div className="lg:col-span-8 flex min-h-0 flex-1 flex-col space-y-4">
-                  <div className={isPlayerFullscreen ? "relative z-50" : "sticky top-14 z-30 lg:static bg-slate-950/95 lg:bg-transparent backdrop-blur-md lg:backdrop-blur-none pb-2 lg:pb-0 -mx-3 px-3 lg:mx-0 lg:px-0"}>
+                  <div className={isPlayerFullscreen ? "relative z-50" : "sticky top-14 z-30 bg-slate-950 pb-2 -mx-3 px-3 lg:static lg:bg-transparent lg:pb-0 lg:mx-0 lg:px-0"}>
                     <ErrorBoundary>
                       <KaraokePlayer
                         roomId={currentRoomId}
@@ -1050,9 +1050,9 @@ export function App() {
                     <div className="lg:hidden flex bg-slate-900 p-1 rounded-xl mt-3 border border-slate-800">
                       <button
                         onClick={() => setMobileTab("queue")}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
+                        className={`flex min-h-11 flex-1 items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-colors ${
                           mobileTab === "queue"
-                            ? "bg-red-500 text-white shadow-md"
+                            ? "bg-emerald-500 text-slate-950 shadow-md"
                             : "text-slate-400 hover:text-white"
                         }`}
                       >
@@ -1062,9 +1062,9 @@ export function App() {
 
                       <button
                         onClick={() => setMobileTab("search")}
-                        className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
+                        className={`flex min-h-11 flex-1 items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-colors ${
                           mobileTab === "search"
-                            ? "bg-red-500 text-white shadow-md"
+                            ? "bg-emerald-500 text-slate-950 shadow-md"
                             : "text-slate-400 hover:text-white"
                         }`}
                       >

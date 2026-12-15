@@ -371,7 +371,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       </div>
 
       {user && !user.isAnonymous && (
-        <section className="ambient-card mx-auto mb-4 w-full max-w-5xl rounded-2xl px-3 py-2.5 sm:px-4 lg:max-w-none">
+        <section className="ambient-card mx-auto mb-4 w-full max-w-5xl rounded-2xl px-3 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2 text-xs">
               <span className={`h-2 w-2 flex-shrink-0 rounded-full ${activeLicense ? "bg-emerald-400" : licenseLoading ? "animate-pulse bg-amber-300" : "bg-amber-300"}`} />
@@ -466,9 +466,9 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       )}
 
       {/* Main Action Cards */}
-      <div className="mx-auto grid w-full max-w-5xl items-stretch gap-4 md:grid-cols-2 lg:max-w-none lg:gap-6">
+      <div className="mx-auto grid w-full max-w-5xl items-stretch gap-4 md:grid-cols-2">
         {/* Create Room (Host) */}
-        <div className="ambient-card lobby-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6 lg:p-8">
+        <div className="ambient-card lobby-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6">
           <div className="space-y-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-300/20">
               <Monitor className="w-6 h-6" />
@@ -512,7 +512,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         </div>
 
         {/* Join Room (Member) */}
-        <div className="ambient-card lobby-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6 lg:p-8">
+        <div className="ambient-card lobby-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6">
           <div className="space-y-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-300/20">
               <Smartphone className="w-6 h-6" />
@@ -607,7 +607,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       />
 
       {/* Feature highlights */}
-      <div className="mx-auto mt-6 grid w-full max-w-5xl grid-cols-1 gap-4 text-center sm:grid-cols-3 sm:gap-6 lg:max-w-none lg:gap-8">
+      <div className="mx-auto mt-6 grid w-full max-w-5xl grid-cols-1 gap-4 text-center sm:grid-cols-3 sm:gap-6">
         <div className="flex items-start gap-3 text-left sm:justify-center">
           <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-300/15"><Radio className="h-4 w-4" /></div>
           <div><div className="mb-1 text-sm font-bold text-slate-200">Video khớp trên mọi thiết bị</div><p className="text-xs text-slate-400">Mọi người cùng xem video ở gần như một thời điểm.</p></div>

@@ -108,7 +108,7 @@ export const Navbar = ({
 
   return (
     <header className="sticky top-0 z-40 border-b border-indigo-400/20 bg-slate-900 px-2 py-1.5 sm:px-4 sm:py-2.5">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-1 sm:gap-2">
+      <div className={`mx-auto flex items-center justify-between gap-1 sm:gap-2 ${roomId ? "w-full max-w-none" : "max-w-7xl"}`}>
 
         {/* Brand */}
         <div className="flex flex-shrink-0 items-center gap-2">

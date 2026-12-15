@@ -904,7 +904,7 @@ export function App() {
           </div>
         ) : (
           /* Room Active View */
-          <div className="flex min-h-0 flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 flex-col">
+          <div className="flex min-h-0 flex-1 max-w-none w-full mx-auto p-3 md:p-6 flex-col">
             {/* Host Layout: Responsive 2-column on PC, Tab-based on Mobile */}
             {isHost ? (
               <div className="flex flex-col flex-1 pb-16 lg:pb-0">

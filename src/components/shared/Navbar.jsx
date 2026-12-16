@@ -13,7 +13,8 @@ import {
   Users
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { subscribeServerTimeOffset } from "../../firebase";
+import { useLicense } from "../../context/LicenseContext";
+import { onValue, ref, rtdb, subscribeServerTimeOffset } from "../../firebase";
 
 export const Navbar = ({ 
   roomId, 
@@ -31,11 +32,19 @@ export const Navbar = ({
   membersList = []
 }) => {
   const { user, logout } = useAuth();
+  const { isLicenseAdmin } = useLicense();
   const [copied, setCopied] = useState(false);
   const [uidCopied, setUidCopied] = useState(false);
   const [offsetMs, setOffsetMs] = useState(0);
   const [isMembersOpen, setIsMembersOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [searchCallsToday, setSearchCallsToday] = useState(0);
+  const [searchUsageDayKey, setSearchUsageDayKey] = useState(() => new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date()));
   const accountActionsRef = useRef(null);
   const accountTriggerRef = useRef(null);
 
@@ -64,6 +73,28 @@ export const Navbar = ({
     });
     return unsub;
   }, []);
+
+  useEffect(() => {
+    const refreshDayKey = () => setSearchUsageDayKey(new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Los_Angeles",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date()));
+    const timer = window.setInterval(refreshDayKey, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!isLicenseAdmin || !rtdb) {
+      setSearchCallsToday(0);
+      return undefined;
+    }
+    return onValue(ref(rtdb, `youtubeSearchUsage/${searchUsageDayKey}`), (snapshot) => {
+      const perUserCounts = snapshot.val() || {};
+      setSearchCallsToday(Object.values(perUserCounts).reduce((total, count) => total + (Number(count) || 0), 0));
+    }, (error) => console.error("Could not read YouTube search usage:", error));
+  }, [isLicenseAdmin, searchUsageDayKey]);
 
   const handleCopyRoom = () => {
     if (!roomId) return;
@@ -300,6 +331,17 @@ export const Navbar = ({
                     <div className="px-3 py-2 text-xs text-slate-400 truncate border-b border-slate-800">
                       {user.displayName || "Khách"}
                     </div>
+                    {isLicenseAdmin && (
+                      <div className="mt-2 rounded-xl border border-slate-700/70 bg-slate-800/60 px-3 py-2.5">
+                        <div className="flex items-center justify-between gap-3 text-xs">
+                          <span className="text-slate-300">Tìm kiếm YouTube hôm nay</span>
+                          <span className="font-mono font-bold text-emerald-300">{searchCallsToday}/100</span>
+                        </div>
+                        <div className="mt-1 text-[10px] text-slate-500">
+                          Còn ước tính {Math.max(0, 100 - searchCallsToday)} lượt · reset 00:00 giờ Pacific
+                        </div>
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={handleCopyUid}

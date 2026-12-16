@@ -1,8 +1,20 @@
 import { endAt, limitToFirst, orderByChild, query } from "firebase/database";
-import { get, getServerTime, ref, remove, rtdb, set } from "../firebase";
+import { auth, get, getServerTime, ref, remove, rtdb, runTransaction, set } from "../firebase";
 
 const SEARCH_CACHE_TTL_MS = 48 * 60 * 60 * 1000;
 const MAX_EXPIRED_CACHE_ENTRIES_TO_REMOVE = 100;
+const incrementSearchCallCount = async () => {
+  if (!rtdb) return;
+  const uid = auth?.currentUser?.uid;
+  if (!uid) return;
+  const dayKey = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
+  await runTransaction(ref(rtdb, `youtubeSearchUsage/${dayKey}/${uid}`), (count) => (count || 0) + 1);
+};
 
 const getSearchCacheKey = async (queryText) => {
   const bytes = new TextEncoder().encode(queryText);
@@ -183,6 +195,10 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
     fullQuery
   )}&type=video&key=${apiKey}`;
 
+  // Cache hits return above; only requests that reach YouTube are counted.
+  incrementSearchCallCount().catch((error) => {
+    console.warn("Could not record YouTube search usage:", error);
+  });
   const response = await fetch(url);
   const data = await response.json();
 

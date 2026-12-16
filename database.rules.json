@@ -85,6 +85,16 @@
         }
       }
     },
+    "youtubeSearchUsage": {
+      "$dayKey": {
+        ".read": "auth != null && root.child('licenseAdmins').child(auth.uid).val() === true",
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('licenseAdmins').child(auth.uid).val() === true)",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+        }
+      }
+    },
     "searchCache": {
       ".read": "auth != null",
       ".indexOn": [

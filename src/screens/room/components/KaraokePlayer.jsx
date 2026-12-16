@@ -240,38 +240,82 @@ export const KaraokePlayer = ({
     if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
   }, []);
 
-  // Resume the iframe in place when this tab becomes visible again. The drift
-  // loop can correct a real gap after the player has had time to settle.
+  // Mobile browsers can freeze the YouTube iframe while the app is in the
+  // background. Re-align after it becomes visible, then retry once the iframe
+  // has had more time to resume.
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState !== "visible" || playback?.state !== "playing" || isLocallyPausedRef.current) return;
+      if (document.visibilityState !== "visible") {
+        if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
+        visibilityRecoveryTimerRef.current = null;
+        return;
+      }
+      if (!playback?.videoId) return;
 
       if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
       const resumedAt = Date.now();
       visibilityResumeUntilRef.current = resumedAt + 2500;
-      lastSyncSeekAtRef.current = resumedAt;
-      const resumeIfPaused = () => {
+      const syncAfterResume = () => {
+        if (document.visibilityState !== "visible") return;
         safeCall((player) => {
-          if (!isLocallyPausedRef.current && player.getPlayerState() !== 1) player.playVideo();
+          if (playback?.state !== "playing") {
+            player.pauseVideo();
+            if (Number.isFinite(playback?.pausedAt)) {
+              const currentTime = player.getCurrentTime();
+              const difference = playback.pausedAt - currentTime;
+              if (Number.isFinite(currentTime) && Math.abs(difference) > 0.75) {
+                player.seekTo(playback.pausedAt, true);
+                lastSyncSeekAtRef.current = Date.now();
+              }
+            }
+            return;
+          }
+
+          if (isLocallyPausedRef.current) return;
+
+          const currentTime = player.getCurrentTime();
+          if (!Number.isFinite(currentTime)) return;
+
+          const currentServerTime = getServerTime();
+          const targetTime = getFastestPlaybackTarget({
+            currentServerTime,
+            anchorServerTime: playback.anchorServerTime,
+            currentTime,
+            videoId: playback.videoId,
+            seekTrigger: playback.seekTrigger,
+            peerPositions: peerPositionsRef.current
+          });
+          const difference = targetTime - currentTime;
+          setCurrentDiff(difference);
+
+          if (difference > 0.75) {
+            player.seekTo(targetTime, true);
+            lastSyncSeekAtRef.current = Date.now();
+            setSyncStatus("Đã đồng bộ sau khi quay lại app");
+          }
+          if (player.getPlayerState() !== 1) player.playVideo();
         });
       };
       visibilityRecoveryTimerRef.current = setTimeout(() => {
-        visibilityRecoveryTimerRef.current = null;
-        resumeIfPaused();
+        syncAfterResume();
         visibilityRecoveryTimerRef.current = setTimeout(() => {
           visibilityRecoveryTimerRef.current = null;
-          resumeIfPaused();
-        }, 900);
-      }, 250);
+          syncAfterResume();
+        }, 1400);
+      }, 600);
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pageshow", handleVisibilityChange);
+    window.addEventListener("focus", handleVisibilityChange);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pageshow", handleVisibilityChange);
+      window.removeEventListener("focus", handleVisibilityChange);
+      if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
+      visibilityRecoveryTimerRef.current = null;
     };
-  }, [playback?.state, playback?.anchorServerTime, playback?.videoId, safeCall]);
+  }, [playback?.state, playback?.pausedAt, playback?.anchorServerTime, playback?.videoId, playback?.seekTrigger, safeCall]);
 
   useEffect(() => {
     if (!playback?.videoId || !playerReady) {

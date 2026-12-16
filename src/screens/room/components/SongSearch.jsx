@@ -84,6 +84,7 @@ export const SongSearch = ({
   const queueLimitMessage = `Đã đủ ${queueLimit} bài đang chờ (${queueSlotsUsed}/${queueLimit}). Hãy đợi một bài được phát hoặc nhờ host tăng giới hạn.`;
   const { favorites, isFavorite, toggleFavorite } = useLocalFavorites(user?.uid);
   const [activeTab, setActiveTab] = useState("search"); // 'search' | 'url' | 'favorites'
+  const [favoritePulse, setFavoritePulse] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [includeKaraokeKeyword, setIncludeKaraokeKeyword] = useState(true);
   const [querySuggestions, setQuerySuggestions] = useState([]);
@@ -396,6 +397,10 @@ export const SongSearch = ({
 
   const handleToggleFavorite = (song) => {
     const removing = isFavorite(song.videoId);
+    setFavoritePulse((current) => ({
+      videoId: song.videoId,
+      token: (current?.token || 0) + 1
+    }));
     toggleFavorite(song);
     clearTimeout(favoriteToastTimerRef.current);
     setFavoriteToast({
@@ -574,7 +579,7 @@ export const SongSearch = ({
 
       {/* Tab 1: Search */}
       {activeTab === "search" && (
-        <div className="flex-1 flex flex-col overflow-hidden min-h-0">
+        <div className="song-search-tab-content flex-1 flex flex-col overflow-hidden min-h-0">
           <form onSubmit={handleSearch} className="mb-2.5 flex-shrink-0 relative">
             <div className="relative">
               <input
@@ -734,9 +739,12 @@ export const SongSearch = ({
                       title={isFavorite(item.videoId) ? "Bỏ khỏi yêu thích" : "Lưu vào yêu thích trên thiết bị này"}
                       aria-label={isFavorite(item.videoId) ? "Bỏ bài hát khỏi danh sách yêu thích" : "Lưu bài hát vào danh sách yêu thích"}
                       aria-pressed={isFavorite(item.videoId)}
-                      className={`h-11 w-11 md:h-auto md:w-auto md:min-h-11 md:min-w-11 p-0 md:p-1.5 flex items-center justify-center rounded-xl transition-colors ${isFavorite(item.videoId) ? "text-pink-400 bg-pink-500/10" : "text-slate-400 hover:text-pink-400 hover:bg-pink-500/10"}`}
+                      className={`favorite-toggle-button h-11 w-11 md:h-auto md:w-auto md:min-h-11 md:min-w-11 p-0 md:p-1.5 flex items-center justify-center rounded-xl transition-colors ${isFavorite(item.videoId) ? "text-emerald-300 bg-emerald-500/10" : "text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/10"}`}
                     >
-                      <Heart className={`w-4 h-4 md:w-3.5 md:h-3.5 ${isFavorite(item.videoId) ? "fill-current" : ""}`} />
+                      <Heart
+                        key={favoritePulse?.videoId === item.videoId ? favoritePulse.token : undefined}
+                        className={`favorite-heart w-4 h-4 md:w-3.5 md:h-3.5 ${isFavorite(item.videoId) ? "fill-current" : ""} ${favoritePulse?.videoId === item.videoId ? "favorite-heart-pop" : ""}`}
+                      />
                     </button>
                     {isHost && (
                       <button
@@ -776,10 +784,10 @@ export const SongSearch = ({
       )}
 
       {activeTab === "favorites" && (
-        <div className="flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pr-0.5 md:pr-1 min-h-0">
+        <div className="song-search-tab-content flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pr-0.5 md:pr-1 min-h-0">
           {favorites.length === 0 ? (
             <div className="text-center py-8 text-slate-500 text-xs">
-              <Heart className="w-8 h-8 mx-auto mb-2 opacity-40 text-pink-400" />
+              <Heart className="w-8 h-8 mx-auto mb-2 opacity-40 text-emerald-400" />
               <p className="text-slate-300 font-semibold">Chưa có bài yêu thích</p>
               <p className="mt-1">Bấm trái tim ở bài hát để lưu trên thiết bị này.</p>
             </div>
@@ -805,7 +813,7 @@ export const SongSearch = ({
                   title="Xóa khỏi yêu thích"
                   aria-label="Xóa khỏi yêu thích"
                   aria-pressed="true"
-                  className="flex h-11 w-11 items-center justify-center rounded-xl text-pink-400 transition-colors hover:bg-pink-500/10 md:min-h-11 md:min-w-11"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl text-emerald-300 transition-colors hover:bg-emerald-500/10 md:min-h-11 md:min-w-11"
                 >
                   <Heart className="w-4 h-4 md:w-3.5 md:h-3.5 fill-current" />
                 </button>
@@ -833,7 +841,7 @@ export const SongSearch = ({
 
       {/* Tab 2: Direct URL Paste */}
       {activeTab === "url" && (
-        <div className="flex-1 flex flex-col overflow-y-auto pr-1 min-h-0 space-y-3">
+        <div className="song-search-tab-content flex-1 flex flex-col overflow-y-auto pr-1 min-h-0 space-y-3">
           <form onSubmit={handleUrlSubmit} className="flex-shrink-0">
             <div className="relative">
               <input
@@ -914,9 +922,12 @@ export const SongSearch = ({
                   type="button"
                   onClick={() => handleToggleFavorite(urlPreview)}
                   aria-pressed={isFavorite(urlPreview.videoId)}
-                  className="flex items-center justify-center gap-1.5 bg-pink-500/10 hover:bg-pink-500/20 border border-pink-500/20 text-pink-300 text-xs font-bold py-2.5 px-3 rounded-xl transition active:scale-95"
+                  className="favorite-toggle-button flex items-center justify-center gap-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/20 text-emerald-200 text-xs font-bold py-2.5 px-3 rounded-xl transition active:scale-95"
                 >
-                  <Heart className={`w-4 h-4 ${isFavorite(urlPreview.videoId) ? "fill-current" : ""}`} />
+                  <Heart
+                    key={favoritePulse?.videoId === urlPreview.videoId ? favoritePulse.token : undefined}
+                    className={`favorite-heart w-4 h-4 ${isFavorite(urlPreview.videoId) ? "fill-current" : ""} ${favoritePulse?.videoId === urlPreview.videoId ? "favorite-heart-pop" : ""}`}
+                  />
                   <span>{isFavorite(urlPreview.videoId) ? "Đã yêu thích" : "Yêu thích"}</span>
                 </button>
 
@@ -1000,11 +1011,11 @@ export const SongSearch = ({
         <div
           role="status"
           aria-live="polite"
-          className={`absolute left-3 right-3 z-50 flex items-center gap-3 rounded-2xl border border-pink-400/40 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-md toast-enter sm:left-auto sm:right-5 sm:w-[min(24rem,calc(100%-2.5rem))] ${
+          className={`absolute left-3 right-3 z-50 flex items-center gap-3 rounded-2xl border border-emerald-400/30 bg-slate-900/95 p-3 shadow-2xl backdrop-blur-md toast-enter sm:left-auto sm:right-5 sm:w-[min(24rem,calc(100%-2.5rem))] ${
             addedToast || playToast ? "bottom-20 sm:bottom-24" : "bottom-3 sm:bottom-5"
           }`}
         >
-          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-pink-500/15 text-pink-300">
+          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-200">
             <Heart className={`h-5 w-5 ${favoriteToast.action === "added" ? "fill-current" : ""}`} aria-hidden="true" />
           </div>
           <div className="min-w-0 flex-1">

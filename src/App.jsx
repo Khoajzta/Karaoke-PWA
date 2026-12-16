@@ -63,7 +63,7 @@ const getQueueItems = (room) => {
 };
 
 export function App() {
-  const { user, loading: authLoading, isConfigured, logout } = useAuth();
+  const { user, loading: authLoading, isConfigured, loginAsGuest, logout } = useAuth();
   const hostPlayerRef = useRef(null);
   const hostFullscreenToggleRef = useRef(null);
   const pendingAdvanceRequestsRef = useRef(new Set());
@@ -173,10 +173,10 @@ export function App() {
     }
   }, [user, isConfigured, authLoading]);
 
-  // Remember an anonymous guest's room on this device so a refresh can restore
-  // the same Firebase anonymous session directly into that room.
+  // Restore a guest room after a browser restart. If the browser did not retain
+  // the anonymous auth session, create a new one and keep the saved room/name.
   useEffect(() => {
-    if (authLoading || !isConfigured || !user) return;
+    if (authLoading || !isConfigured) return;
 
     let rememberedGuestRoom;
     try {
@@ -188,7 +188,7 @@ export function App() {
     }
 
     if (!rememberedGuestRoom) return;
-    if (!user.isAnonymous || rememberedGuestRoom.uid !== user.uid) {
+    if (user && !user.isAnonymous) {
       localStorage.removeItem("karaoke_guest_room");
       return;
     }
@@ -204,19 +204,72 @@ export function App() {
 
     let cancelled = false;
     get(ref(rtdb, `rooms/${roomId}`))
-      .then((snapshot) => {
+      .then(async (snapshot) => {
         if (cancelled) return;
         if (!snapshot.exists() || snapshot.val()?.members?._state === "deleting") {
           localStorage.removeItem("karaoke_guest_room");
           return;
         }
 
+        const restoredUser = user || await loginAsGuest(rememberedGuestRoom.guestName.trim());
+        if (cancelled) return;
+        if (!restoredUser?.isAnonymous) return;
+
+        if (rememberedGuestRoom.uid !== restoredUser.uid) {
+          localStorage.setItem("karaoke_guest_room", JSON.stringify({
+            roomId,
+            guestName: rememberedGuestRoom.guestName.trim(),
+            uid: restoredUser.uid
+          }));
+        }
         setGuestRoomName(rememberedGuestRoom.guestName.trim());
         setCurrentRoomId(roomId);
       })
       .catch((error) => {
         console.warn("Could not restore the remembered guest room:", error);
       });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user, isConfigured, authLoading, loginAsGuest]);
+
+  // Restore signed-in members to the room they were using on this device.
+  useEffect(() => {
+    if (authLoading || !isConfigured || !user || user.isAnonymous) return;
+
+    let rememberedRoom;
+    try {
+      rememberedRoom = JSON.parse(localStorage.getItem("karaoke_member_room") || "null");
+    } catch (error) {
+      console.warn("Could not read the remembered member room:", error);
+      localStorage.removeItem("karaoke_member_room");
+      return;
+    }
+
+    if (!rememberedRoom) return;
+    if (rememberedRoom.uid !== user.uid) {
+      localStorage.removeItem("karaoke_member_room");
+      return;
+    }
+
+    const roomId = rememberedRoom.roomId?.trim().toUpperCase();
+    if (!roomId) {
+      localStorage.removeItem("karaoke_member_room");
+      return;
+    }
+
+    let cancelled = false;
+    get(ref(rtdb, `rooms/${roomId}`))
+      .then((snapshot) => {
+        if (cancelled) return;
+        if (!snapshot.exists() || snapshot.val()?.members?._state === "deleting") {
+          localStorage.removeItem("karaoke_member_room");
+          return;
+        }
+        setCurrentRoomId(roomId);
+      })
+      .catch((error) => console.warn("Could not restore the remembered member room:", error));
 
     return () => {
       cancelled = true;
@@ -402,15 +455,25 @@ export function App() {
   const handleJoinRoom = (code, asCreator = false, roomGuestName = "") => {
     const trimmedGuestName = roomGuestName.trim();
     setGuestRoomName(trimmedGuestName);
-    if (user?.isAnonymous && trimmedGuestName) {
+    if (!asCreator && trimmedGuestName) {
       try {
         localStorage.setItem("karaoke_guest_room", JSON.stringify({
           roomId: code,
           guestName: trimmedGuestName,
-          uid: user.uid
+          uid: user?.isAnonymous ? user.uid : null
         }));
       } catch (error) {
         console.warn("Could not remember the guest room:", error);
+      }
+    }
+    if (user && !user.isAnonymous) {
+      try {
+        localStorage.setItem("karaoke_member_room", JSON.stringify({
+          roomId: code,
+          uid: user.uid
+        }));
+      } catch (error) {
+        console.warn("Could not remember the member room:", error);
       }
     }
     if (asCreator) {
@@ -544,6 +607,10 @@ export function App() {
       }
       if (localStorage.getItem("karaoke_host_room_id") === targetRoomId) {
         localStorage.removeItem("karaoke_host_room_id");
+      }
+      const rememberedMemberRoom = JSON.parse(localStorage.getItem("karaoke_member_room") || "null");
+      if (rememberedMemberRoom?.roomId === targetRoomId) {
+        localStorage.removeItem("karaoke_member_room");
       }
     } catch (error) {
       console.warn("Could not clear the remembered host room:", error);
@@ -699,6 +766,10 @@ export function App() {
       if (endedVideoId && currentPlayback.state !== "playing") return;
 
       let nextEntry = getQueueItems(room)[0] || null;
+      // A manual host skip with an empty queue should leave the current song
+      // alone. Automatic song-end requests still pause at the reported end time.
+      if (isHost && !endedVideoId && !nextEntry) return;
+
       const playbackRef = ref(rtdb, `rooms/${currentRoomId}/playback`);
       const previousAdvanceToken = currentPlayback.advanceToken ?? null;
       let requestToken = createPlaybackToken(user.uid);
@@ -931,6 +1002,7 @@ export function App() {
                       roomId={currentRoomId}
                       playback={roomData?.playback}
                       peerPositions={roomData?.members}
+                      hasNextSong={queueItems.length > 0}
                       onNextSong={handleNextSong}
                       isFullscreen={isPlayerFullscreen}
                       onToggleFullscreen={() => hostFullscreenToggleRef.current?.()}

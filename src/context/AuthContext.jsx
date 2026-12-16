@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { 
   auth, 
   googleProvider, 
@@ -7,6 +7,8 @@ import {
   updateProfile, 
   signOut as fbSignOut, 
   onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence,
   isFirebaseConfigured
 } from "../firebase";
 
@@ -22,20 +24,33 @@ export const AuthProvider = ({ children }) => {
       return;
     }
 
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      localStorage.removeItem("karaoke_guest_name");
-      if (currentUser?.isAnonymous && currentUser.displayName) {
-        try {
-          await updateProfile(currentUser, { displayName: null });
-        } catch (e) {
-          console.warn("Failed to clear saved guest name:", e);
+    let active = true;
+    let unsubscribe = null;
+    const startAuthListener = () => {
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+        localStorage.removeItem("karaoke_guest_name");
+        if (currentUser?.isAnonymous && currentUser.displayName) {
+          try {
+            await updateProfile(currentUser, { displayName: null });
+          } catch (e) {
+            console.warn("Failed to clear saved guest name:", e);
+          }
         }
-      }
-      setUser(currentUser?.isAnonymous ? { ...currentUser, displayName: null } : currentUser);
-      setLoading(false);
-    });
+        setUser(currentUser?.isAnonymous ? { ...currentUser, displayName: null } : currentUser);
+        setLoading(false);
+      });
+    };
 
-    return () => unsubscribe();
+    // Keep anonymous guest sessions across browser and PWA restarts.
+    setPersistence(auth, browserLocalPersistence)
+      .catch((error) => console.warn("Could not enable persistent sign-in:", error))
+      .finally(startAuthListener);
+
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
   }, []);
 
   const loginWithGoogle = async () => {
@@ -53,7 +68,7 @@ export const AuthProvider = ({ children }) => {
     return result.user;
   };
 
-  const loginAsGuest = async (displayName) => {
+  const loginAsGuest = useCallback(async (displayName) => {
     const trimmedName = displayName?.trim() || null;
     if (!auth) throw new Error("Firebase chưa được cấu hình!");
     
@@ -76,7 +91,7 @@ export const AuthProvider = ({ children }) => {
     const result = await signInAnonymously(auth);
     setUser({ ...result.user, displayName: trimmedName });
     return result.user;
-  };
+  }, []);
 
   const logout = async () => {
     localStorage.removeItem("karaoke_guest_name");

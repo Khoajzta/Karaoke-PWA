@@ -6,7 +6,9 @@ import {
   signInAnonymously, 
   updateProfile,
   signOut, 
-  onAuthStateChanged
+  onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence
 } from "firebase/auth";
 import { 
   getDatabase, 
@@ -88,6 +90,8 @@ export {
   updateProfile,
   signOut,
   onAuthStateChanged,
+  setPersistence,
+  browserLocalPersistence,
   ref,
   set,
   get,

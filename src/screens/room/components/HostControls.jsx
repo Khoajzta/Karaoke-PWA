@@ -21,6 +21,7 @@ export const HostControls = ({
   roomId,
   playback,
   peerPositions = {},
+  hasNextSong = false,
   onNextSong,
   isFullscreen = false,
   onToggleFullscreen,
@@ -185,10 +186,9 @@ export const HostControls = ({
   const isMemberMuted = Boolean(playback?.memberMuted);
 
   return (
-    <div className="ambient-card flex flex-col gap-3 rounded-2xl p-2 shadow-xl sm:p-4">
-      {/* Top row: Progress bar */}
-      <div className="flex items-center gap-2 sm:gap-3">
-        <span className="w-9 text-right font-mono text-[10px] text-emerald-300 sm:w-10 sm:text-xs">
+    <div className="host-control-deck ambient-card flex flex-col gap-4 rounded-2xl p-3 shadow-xl sm:p-4">
+      <div className="host-control-timeline flex items-center gap-2 sm:gap-3">
+        <span className="host-control-time w-9 text-right font-mono text-[10px] text-emerald-300 sm:w-10 sm:text-xs">
           {formatTime(displayedTime)}
         </span>
         <input
@@ -203,84 +203,90 @@ export const HostControls = ({
           onPointerUp={commitScrub}
           onKeyUp={commitScrub}
           onBlur={commitScrub}
-          className="media-seek h-1.5 min-w-16 flex-1 cursor-pointer accent-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+          className="host-control-seek media-seek h-1.5 min-w-16 flex-1 cursor-pointer accent-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
           style={{ background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${progressPercent}%, rgba(255,255,255,0.14) ${progressPercent}%, rgba(255,255,255,0.14) 100%)` }}
         />
-        <span className="w-9 font-mono text-[10px] text-slate-400 sm:w-10 sm:text-xs">
+        <span className="host-control-time host-control-time--duration w-9 font-mono text-[10px] text-slate-400 sm:w-10 sm:text-xs">
           {formatTime(duration)}
         </span>
         <button
+          type="button"
           onClick={handleForceResync}
+          disabled={!hasVideo}
           aria-label="Đồng bộ tất cả thiết bị"
           title="Căn lại toàn bộ thiết bị theo thiết bị phát nhanh nhất"
-          className="flex min-h-9 flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[10px] text-slate-300 transition-all duration-200 hover:bg-white/10 sm:px-2.5 sm:text-[11px]"
+          className="host-control-sync flex min-h-10 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-200 transition-all duration-200 hover:bg-emerald-500/20 disabled:pointer-events-none disabled:opacity-50 sm:px-3 sm:text-[11px]"
         >
-          <RotateCcw className="w-3 h-3 text-emerald-400" />
+          <RotateCcw className="h-3.5 w-3.5 flex-shrink-0 text-emerald-400" />
           <span>Đồng bộ tất cả</span>
         </button>
       </div>
 
-      {/* Main Controls */}
-      <div className="flex flex-col items-stretch justify-between gap-2 2xl:flex-row 2xl:items-center">
-        <div className="flex w-full min-w-0 items-center justify-between gap-1 rounded-2xl border border-white/5 bg-slate-950/25 p-1 sm:gap-2 2xl:w-auto 2xl:flex-shrink-0 2xl:justify-center">
-          {/* Rewind 5s */}
+      <div className="host-control-main">
+        <div className="host-control-transport">
           <button
+            type="button"
             onClick={() => handleSeek(currentTime - 5)}
             aria-label="Lùi 5 giây"
             disabled={!hasVideo}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/5 bg-white/5 p-2 text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50"
+            className="host-control-icon flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50"
             title="Lùi 5 giây"
           >
             <Rewind className="w-4 h-4" />
           </button>
 
-          {/* Play / Pause */}
           {isPlaying ? (
             <button
+              type="button"
               onClick={handlePause}
               aria-label="Tạm dừng"
               disabled={!hasVideo}
-              className="flex min-h-11 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-bold text-slate-100 transition-colors duration-200 hover:bg-white/10 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+              className="host-control-main-action flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-amber-300/20 bg-amber-400/10 px-4 py-2 text-xs font-bold text-amber-100 transition-all duration-200 hover:bg-amber-400/15 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 sm:px-5 sm:text-sm"
             >
-              <Pause className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+              <Pause className="h-4 w-4 flex-shrink-0 fill-current sm:h-5 sm:w-5" />
               <span className="whitespace-nowrap">Tạm dừng</span>
             </button>
           ) : (
             <button
+              type="button"
               onClick={handlePlay}
               aria-label="Phát nhạc"
               disabled={!hasVideo}
-              className="ui-primary-button flex min-h-11 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm"
+              className="host-control-main-action ui-primary-button flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60 sm:px-5 sm:text-sm"
             >
-              <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+              <Play className="h-4 w-4 flex-shrink-0 fill-current sm:h-5 sm:w-5" />
               <span className="whitespace-nowrap">Phát nhạc</span>
             </button>
           )}
 
-          {/* Forward 5s */}
           <button
+            type="button"
             onClick={() => handleSeek(currentTime + 5)}
             aria-label="Tiến 5 giây"
             disabled={!hasVideo}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/5 bg-white/5 p-2 text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50"
+            className="host-control-icon flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50"
             title="Tới 5 giây"
           >
             <FastForward className="w-4 h-4" />
           </button>
           <button
+            type="button"
             onClick={() => onNextSong?.()}
+            disabled={!hasVideo || !hasNextSong}
             aria-label="Qua bài tiếp theo"
-            title="Qua bài tiếp theo"
-            className="flex min-h-11 flex-shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-indigo-300/20 bg-indigo-500/10 px-2.5 py-2 text-xs font-semibold text-indigo-200 transition-colors duration-200 hover:bg-indigo-500/20 active:scale-[0.99] sm:px-3 sm:py-2.5 sm:text-sm"
+            title={hasNextSong ? "Qua bài tiếp theo" : "Hàng chờ đang trống"}
+            className="host-control-next flex min-h-11 flex-shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-indigo-300/20 bg-indigo-500/10 px-3 py-2 text-xs font-semibold text-indigo-200 transition-all duration-200 hover:bg-indigo-500/20 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 sm:px-3.5 sm:text-sm"
           >
             <span className="whitespace-nowrap">Qua bài</span>
             <SkipForward className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
 
-        <div className={`grid w-full max-w-full items-stretch gap-1 rounded-2xl border border-white/5 bg-slate-950/25 p-1 sm:gap-2 sm:p-1.5 ${
-          isFullscreen ? "grid-cols-2 sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3"
-        } 2xl:min-w-0 2xl:flex-1`}>
+        <div className={`host-control-remote ${isFullscreen ? "host-control-remote--fullscreen" : ""}`}>
+          <div className="host-control-section-label">
+            <Smartphone className="h-3.5 w-3.5" />
+            <span>Thiết bị & màn hình</span>
+          </div>
           {!isFullscreen && (
             <button
               type="button"
@@ -288,7 +294,7 @@ export const HostControls = ({
               disabled={!hasVideo}
               aria-label="Mở video toàn màn hình"
               title="Mở video toàn màn hình"
-              className="flex min-h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-1.5 py-2 text-[10px] font-semibold text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50 sm:px-2.5 sm:text-xs"
+              className="host-control-remote-button flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/10 bg-white/5 px-2 py-2 text-[10px] font-semibold text-slate-300 transition-all duration-200 hover:bg-white/10 hover:text-white disabled:pointer-events-none disabled:opacity-50 sm:px-2.5 sm:text-xs"
             >
               <Maximize2 className="h-4 w-4 text-indigo-200" />
               <span className="whitespace-nowrap">Toàn màn hình</span>
@@ -296,10 +302,11 @@ export const HostControls = ({
           )}
           {/* Host Remote Mute/Unmute for Member devices */}
           <button
+            type="button"
             onClick={handleToggleMemberMute}
             aria-label={isMemberMuted ? "Bật âm thanh trên thiết bị thành viên" : "Tắt âm thanh trên thiết bị thành viên"}
             title={isMemberMuted ? "Bấm để bật tiếng trên tất cả điện thoại" : "Bấm để tắt tiếng trên tất cả điện thoại"}
-            className={`flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 py-2 text-[10px] font-bold transition-all duration-200 active:scale-[0.99] sm:px-2.5 sm:py-2.5 sm:text-xs ${
+            className={`host-control-remote-button flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-2 text-[10px] font-bold transition-all duration-200 active:scale-[0.99] sm:px-2.5 sm:py-2.5 sm:text-xs ${
               isMemberMuted
                 ? "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
                 : "bg-white/5 hover:bg-white/10 text-slate-300 border-white/10"
@@ -320,18 +327,16 @@ export const HostControls = ({
 
           {/* Host Remote Fullscreen Command for Member devices */}
           <button
+            type="button"
             onClick={handleToggleMemberFullscreen}
             aria-label={isMemberFs ? "Thu nhỏ trên thiết bị thành viên" : "Phóng to trên thiết bị thành viên"}
             title={isMemberFs ? "Bấm để thu nhỏ màn hình trên tất cả điện thoại" : "Bấm để phóng to màn hình trên tất cả điện thoại"}
-            className={`flex min-h-11 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl border px-1.5 py-2 text-[10px] font-bold transition-all duration-200 active:scale-[0.99] sm:px-2.5 sm:py-2.5 sm:text-xs ${
-              isFullscreen ? "w-full" : "col-span-2 mx-auto w-1/2 sm:col-span-1 sm:w-full"
-            } ${
+            className={`host-control-remote-button flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-2 text-[10px] font-bold transition-all duration-200 active:scale-[0.99] sm:px-2.5 sm:py-2.5 sm:text-xs ${
               isMemberFs
                 ? "bg-indigo-700 text-white border-indigo-300 shadow-lg shadow-indigo-500/20"
                 : "bg-white/5 hover:bg-white/10 text-slate-300 border-white/10"
             }`}
           >
-            <Smartphone className="h-3.5 w-3.5 flex-shrink-0 text-indigo-200" />
             {isMemberFs ? (
               <>
                 <Minimize2 className="h-3 w-3 flex-shrink-0" />
@@ -344,7 +349,6 @@ export const HostControls = ({
               </>
             )}
           </button>
-
         </div>
       </div>
     </div>

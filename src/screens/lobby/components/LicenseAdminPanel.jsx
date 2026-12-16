@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Check, Clipboard, KeyRound, Loader2, RotateCcw, ShieldAlert, Trash2, X } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 import { useLicense } from "../../../context/LicenseContext";
-import { onValue, ref, rtdb, runTransaction, serverTimestamp, set } from "../../../firebase";
-import { hashLicenseKey, LICENSE_PLANS } from "../../../utils/license";
+import { onValue, ref, rtdb, runTransaction, serverTimestamp, set, update } from "../../../firebase";
+import { hashLicenseKey, LICENSE_PLANS, normalizeLicenseKey } from "../../../utils/license";
 
 const LICENSE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_BATCH_SIZE = 50;
@@ -22,6 +22,14 @@ const getLicenseStatus = (record, now) => {
   return "Đang hoạt động";
 };
 
+const getManagementErrorMessage = (error, action) => {
+  const message = String(error?.message || "").toLowerCase();
+  if (message.includes("permission_denied") || message.includes("permission denied")) {
+    return `Firebase từ chối ${action}. Hãy cập nhật database.rules.json và kiểm tra tài khoản có quyền admin.`;
+  }
+  return `Không thể ${action}. Hãy kiểm tra kết nối và thử lại.`;
+};
+
 export const LicenseAdminPanel = ({ open, onClose }) => {
   const { user } = useAuth();
   const { isLicenseAdmin } = useLicense();
@@ -31,9 +39,14 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
   const [count, setCount] = useState(1);
   const [generating, setGenerating] = useState(false);
   const [generatedCodes, setGeneratedCodes] = useState([]);
+  const [trialCode, setTrialCode] = useState("");
+  const [createdTrialCode, setCreatedTrialCode] = useState("");
+  const [creatingTrialCode, setCreatingTrialCode] = useState(false);
+  const [copiedTrialCode, setCopiedTrialCode] = useState(false);
   const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState("");
   const [copied, setCopied] = useState(false);
+  const [processingKeyHash, setProcessingKeyHash] = useState("");
 
   useEffect(() => {
     if (!open || !isLicenseAdmin || !rtdb) return undefined;
@@ -96,6 +109,50 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
     }
   };
 
+  const handleCreateTrialCode = async (event) => {
+    event.preventDefault();
+    const code = normalizeLicenseKey(trialCode);
+    if (code.length < 8 || code.length > 32) {
+      setFeedback("Mã dùng thử cần có từ 8 đến 32 ký tự chữ hoặc số.");
+      return;
+    }
+
+    setCreatingTrialCode(true);
+    setFeedback("");
+    setCreatedTrialCode("");
+    try {
+      const keyHash = await hashLicenseKey(code);
+      const result = await runTransaction(ref(rtdb, `licenseKeys/${keyHash}`), (current) => {
+        if (current != null) return;
+        return { months: 0, durationDays: 1 };
+      });
+      if (!result.committed) {
+        setFeedback("Mã này đã tồn tại. Hãy chọn một mã khác.");
+        return;
+      }
+
+      setCreatedTrialCode(code);
+      setTrialCode("");
+      setFeedback("Đã tạo mã dùng thử 1 ngày. Hãy sao chép và gửi mã cho người dùng.");
+    } catch (error) {
+      console.error("Không thể tạo mã dùng thử:", error);
+      setFeedback("Không thể tạo mã dùng thử. Hãy kiểm tra kết nối và quyền quản trị rồi thử lại.");
+    } finally {
+      setCreatingTrialCode(false);
+    }
+  };
+
+  const handleCopyTrialCode = async () => {
+    if (!createdTrialCode) return;
+    try {
+      await navigator.clipboard.writeText(createdTrialCode);
+      setCopiedTrialCode(true);
+      window.setTimeout(() => setCopiedTrialCode(false), 1800);
+    } catch (error) {
+      setFeedback("Không thể sao chép mã. Hãy sao chép thủ công rồi lưu lại.");
+    }
+  };
+
   const handleCopy = async () => {
     if (generatedCodes.length === 0) return;
     try {
@@ -110,23 +167,47 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
   const handleRevoke = async (record) => {
     const description = record.uid ? `license đang gắn với tài khoản ${record.uid}` : "license chưa kích hoạt";
     if (!window.confirm(`Thu hồi ${description}? Key này sẽ không thể kích hoạt hoặc dùng để tạo phòng.`)) return;
+    setProcessingKeyHash(record.keyHash);
     try {
       await set(ref(rtdb, `licenseKeys/${record.keyHash}/revokedAt`), serverTimestamp());
       setFeedback("Đã thu hồi license key.");
     } catch (error) {
       console.error("Không thể thu hồi license:", error);
-      setFeedback("Không thể thu hồi license key. Hãy kiểm tra kết nối và thử lại.");
+      setFeedback(getManagementErrorMessage(error, "thu hồi license key"));
+    } finally {
+      setProcessingKeyHash("");
     }
   };
 
   const handleRestore = async (record) => {
     if (!window.confirm("Khôi phục license key này? Nếu tài khoản còn hạn, key sẽ lại dùng được để tạo phòng.")) return;
+    setProcessingKeyHash(record.keyHash);
     try {
       await set(ref(rtdb, `licenseKeys/${record.keyHash}/revokedAt`), null);
       setFeedback("Đã khôi phục license key.");
     } catch (error) {
       console.error("Không thể khôi phục license:", error);
-      setFeedback("Không thể khôi phục license key. Hãy kiểm tra kết nối và thử lại.");
+      setFeedback(getManagementErrorMessage(error, "khôi phục license key"));
+    } finally {
+      setProcessingKeyHash("");
+    }
+  };
+
+  const handleDelete = async (record) => {
+    const description = record.uid ? `license của tài khoản ${record.uid}` : "mã license chưa kích hoạt";
+    if (!window.confirm(`Xóa vĩnh viễn ${description}? Không thể khôi phục mã này.`)) return;
+
+    setProcessingKeyHash(record.keyHash);
+    try {
+      const updates = { [`licenseKeys/${record.keyHash}`]: null };
+      if (record.uid) updates[`userLicenses/${record.uid}/${record.keyHash}`] = null;
+      await update(ref(rtdb), updates);
+      setFeedback("Đã xóa license và liên kết khỏi tài khoản.");
+    } catch (error) {
+      console.error("Không thể xóa license:", error);
+      setFeedback(getManagementErrorMessage(error, "xóa license"));
+    } finally {
+      setProcessingKeyHash("");
     }
   };
 
@@ -170,6 +251,43 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
                 {generating ? "Đang tạo..." : "Tạo key"}
               </button>
             </form>
+
+            <div className="space-y-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+              <div>
+                <h3 className="text-sm font-bold text-white">Tạo mã dùng thử 1 ngày</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">Admin tự đặt mã. Mã chỉ dùng được một lần và chỉ hiển thị sau khi tạo.</p>
+              </div>
+              <form onSubmit={handleCreateTrialCode} className="space-y-3">
+                <label className="block text-xs font-medium text-slate-300">
+                  Mã do admin đặt (8–32 ký tự)
+                  <input
+                    type="text"
+                    value={trialCode}
+                    onChange={(event) => setTrialCode(event.target.value.toUpperCase())}
+                    placeholder="VD: HATTHU2026"
+                    autoComplete="off"
+                    maxLength={40}
+                    className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 font-mono text-sm tracking-wider text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                  />
+                </label>
+                <button type="submit" disabled={creatingTrialCode || !trialCode.trim()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-2.5 text-sm font-semibold text-emerald-100 transition-colors hover:bg-emerald-400/20 disabled:cursor-not-allowed disabled:opacity-60">
+                  {creatingTrialCode ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+                  {creatingTrialCode ? "Đang tạo mã..." : "Tạo mã dùng thử"}
+                </button>
+              </form>
+              {createdTrialCode && (
+                <div className="rounded-xl border border-emerald-500/20 bg-slate-950 p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[10px] font-semibold text-emerald-200">Mã mới · 1 ngày dùng thử · chỉ hiển thị lần này</p>
+                    <button type="button" onClick={handleCopyTrialCode} className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/30 px-2 py-1 text-[10px] font-semibold text-emerald-100 hover:bg-emerald-500/10">
+                      {copiedTrialCode ? <Check className="h-3 w-3" /> : <Clipboard className="h-3 w-3" />}
+                      {copiedTrialCode ? "Đã sao chép" : "Sao chép"}
+                    </button>
+                  </div>
+                  <p className="mt-2 break-all font-mono text-sm tracking-wider text-white">{createdTrialCode}</p>
+                </div>
+              )}
+            </div>
 
             {generatedCodes.length > 0 && (
               <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3">
@@ -218,7 +336,7 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
                     return (
                       <tr key={record.keyHash} className="align-top text-slate-300">
                         <td className="w-[18%] px-3 py-3">
-                          <div className="font-semibold text-white">{record.months} tháng</div>
+                          <div className="font-semibold text-white">{Number(record.durationDays) === 1 ? "1 ngày dùng thử" : `${record.months} tháng`}</div>
                           <div className={`mt-1 ${revoked ? "text-rose-300" : status === "Đang hoạt động" ? "text-emerald-300" : "text-slate-400"}`}>{status}</div>
                         </td>
                         <td className="w-[22%] px-3 py-3 font-medium text-slate-200">
@@ -231,15 +349,20 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
                           {record.expiresAt && <div className="mt-1">{new Date(record.expiresAt).toLocaleDateString("vi-VN")}</div>}
                         </td>
                         <td className="w-[18%] px-3 py-3 text-right">
-                          {revoked ? (
-                            <button type="button" onClick={() => handleRestore(record)} title="Khôi phục key" aria-label="Khôi phục key" className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 px-2 py-1.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/10">
-                              <RotateCcw className="h-3 w-3" /> Khôi phục
+                          <div className="flex items-center justify-end gap-1 whitespace-nowrap">
+                            {revoked ? (
+                              <button type="button" onClick={() => handleRestore(record)} disabled={processingKeyHash === record.keyHash} title="Khôi phục key" aria-label="Khôi phục key" className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg border border-emerald-500/30 px-1.5 py-1.5 text-[9px] font-semibold text-emerald-300 hover:bg-emerald-500/10 disabled:opacity-50">
+                                <RotateCcw className="h-3 w-3" /> Khôi phục
+                              </button>
+                            ) : (
+                              <button type="button" onClick={() => handleRevoke(record)} disabled={processingKeyHash === record.keyHash} title="Thu hồi key" aria-label="Thu hồi key" className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg border border-amber-500/30 px-1.5 py-1.5 text-[9px] font-semibold text-amber-300 hover:bg-amber-500/10 disabled:opacity-50">
+                                <ShieldAlert className="h-3 w-3" /> Thu hồi
+                              </button>
+                            )}
+                            <button type="button" onClick={() => handleDelete(record)} disabled={processingKeyHash === record.keyHash} title="Xóa license vĩnh viễn" aria-label="Xóa license vĩnh viễn" className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-lg border border-rose-500/30 px-1.5 py-1.5 text-[9px] font-semibold text-rose-300 hover:bg-rose-500/10 disabled:opacity-50">
+                              <Trash2 className="h-3 w-3" /> Xóa
                             </button>
-                          ) : (
-                            <button type="button" onClick={() => handleRevoke(record)} title="Thu hồi key" aria-label="Thu hồi key" className="inline-flex items-center gap-1 rounded-lg border border-rose-500/30 px-2 py-1.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-500/10">
-                              <Trash2 className="h-3 w-3" /> Thu hồi
-                            </button>
-                          )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -250,7 +373,7 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
 
             <div className="mt-3 flex items-start gap-2 rounded-xl border border-slate-800 bg-slate-950/50 p-3 text-[10px] leading-relaxed text-slate-400">
               <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
-              <p>Thu hồi key đang hoạt động sẽ chặn tạo phòng mới ngay. Phòng đã mở vẫn chạy đến khi đóng; license không thể xem lại key gốc sau khi rời khỏi màn hình tạo.</p>
+              <p>Thu hồi key đang hoạt động sẽ chặn tạo phòng mới ngay; xóa sẽ gỡ hẳn key và liên kết khỏi tài khoản. Phòng đã mở vẫn chạy đến khi đóng. Key gốc không thể xem lại sau khi rời màn hình tạo.</p>
             </div>
           </section>
         </div>

@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useAuth } from "./AuthContext";
 import { get, getServerTime, onValue, ref, rtdb, runTransaction, set } from "../firebase";
-import { addLicenseMonths, getActiveLicense, hashLicenseKey, LICENSE_PLANS } from "../utils/license";
+import { addLicenseDuration, getActiveLicense, hashLicenseKey, isValidLicenseDuration } from "../utils/license";
 
 const LicenseContext = createContext(null);
 
@@ -28,7 +28,7 @@ export const LicenseProvider = ({ children }) => {
   const [isLicenseAdmin, setIsLicenseAdmin] = useState(false);
 
   useEffect(() => {
-    if (!user || user.isAnonymous || !rtdb) {
+    if (!user || !rtdb) {
       setLicenses([]);
       setIsLicenseAdmin(false);
       setLoading(false);
@@ -106,65 +106,67 @@ export const LicenseProvider = ({ children }) => {
     });
   }, [user?.uid, user?.isAnonymous]);
 
-  const refreshLicense = useCallback(async () => {
-    if (!user || user.isAnonymous || !rtdb) return null;
-    const nextLicenses = await readAccountLicenses(user.uid);
+  const refreshLicense = useCallback(async (licenseUser = user) => {
+    if (!licenseUser || !rtdb) return null;
+    const nextLicenses = await readAccountLicenses(licenseUser.uid);
     setLicenses(nextLicenses);
     return getActiveLicense(nextLicenses, getServerTime());
-  }, [user?.uid, user?.isAnonymous]);
+  }, [user?.uid]);
 
-  const redeemLicense = useCallback(async (licenseKey) => {
-    if (!user || user.isAnonymous) throw new Error("Hãy đăng nhập Google để kích hoạt license.");
+  const redeemLicense = useCallback(async (licenseKey, licenseUser = user) => {
+    if (!licenseUser) throw new Error("Không thể xác định tài khoản để kích hoạt mã.");
     if (!rtdb) throw new Error("Firebase chưa được cấu hình.");
 
     const keyHash = await hashLicenseKey(licenseKey);
     const licenseRef = ref(rtdb, `licenseKeys/${keyHash}`);
     const keySnapshot = await get(licenseRef);
     const keyRecord = keySnapshot.val();
-    if (!keyRecord || !LICENSE_PLANS.includes(Number(keyRecord.months))) {
+    if (!keyRecord || !isValidLicenseDuration(keyRecord)) {
       throw new Error("License key không hợp lệ.");
+    }
+    if (licenseUser.isAnonymous && Number(keyRecord.durationDays) !== 1) {
+      throw new Error("Khi chưa đăng nhập Google, chỉ có thể dùng mã thử 1 ngày.");
     }
     if (keyRecord.revokedAt) throw new Error("License key này đã bị thu hồi.");
 
-    if (keyRecord.uid && keyRecord.uid !== user.uid) {
+    if (keyRecord.uid && keyRecord.uid !== licenseUser.uid) {
       throw new Error("License key này đã được sử dụng bởi tài khoản khác.");
     }
 
-    if (keyRecord.uid === user.uid) {
+    if (keyRecord.uid === licenseUser.uid) {
       if (Number(keyRecord.expiresAt) <= getServerTime()) {
         throw new Error("License key này đã được kích hoạt và đã hết hạn. Vui lòng dùng key mới.");
       }
-      await set(ref(rtdb, `userLicenses/${user.uid}/${keyHash}`), true);
-      await refreshLicense();
+      await set(ref(rtdb, `userLicenses/${licenseUser.uid}/${keyHash}`), true);
+      await refreshLicense(licenseUser);
       return keyRecord;
     }
 
-    const activeLicense = getActiveLicense(await readAccountLicenses(user.uid), getServerTime());
+    const activeLicense = getActiveLicense(await readAccountLicenses(licenseUser.uid), getServerTime());
     if (activeLicense) {
       const expiry = new Date(activeLicense.expiresAt).toLocaleDateString("vi-VN");
       throw new Error(`Tài khoản đang có license đến ${expiry}. Hãy kích hoạt key mới sau khi gói hiện tại hết hạn.`);
     }
 
-    const months = Number(keyRecord.months);
     const redeemedAt = getServerTime();
     const transaction = await runTransaction(licenseRef, (current) => {
       const latestRecord = current || keyRecord;
       if (latestRecord.uid || latestRecord.revokedAt) return;
-      if (!LICENSE_PLANS.includes(Number(latestRecord.months))) return;
+      if (!isValidLicenseDuration(latestRecord)) return;
       return {
         ...latestRecord,
-        uid: user.uid,
+        uid: licenseUser.uid,
         redeemedAt,
-        expiresAt: addLicenseMonths(redeemedAt, months),
-        ...(user.displayName?.trim() ? { displayName: user.displayName.trim().slice(0, 100) } : {})
+        expiresAt: addLicenseDuration(redeemedAt, latestRecord),
+        ...(licenseUser.displayName?.trim() ? { displayName: licenseUser.displayName.trim().slice(0, 100) } : {})
       };
     });
 
     const claimedRecord = transaction.snapshot.val();
     if (!transaction.committed) {
-      if (claimedRecord?.uid === user.uid) {
-        await set(ref(rtdb, `userLicenses/${user.uid}/${keyHash}`), true);
-        await refreshLicense();
+      if (claimedRecord?.uid === licenseUser.uid) {
+        await set(ref(rtdb, `userLicenses/${licenseUser.uid}/${keyHash}`), true);
+        await refreshLicense(licenseUser);
         return { ...claimedRecord, keyHash };
       }
       if (claimedRecord?.uid) {
@@ -172,12 +174,12 @@ export const LicenseProvider = ({ children }) => {
       }
       throw new Error("Không thể xác nhận license key lúc này. Vui lòng thử lại hoặc liên hệ hỗ trợ nếu lỗi vẫn tiếp diễn.");
     }
-    if (claimedRecord?.uid !== user.uid) {
+    if (claimedRecord?.uid !== licenseUser.uid) {
       throw new Error("Không xác nhận được quyền sở hữu license key. Hãy thử tải lại ứng dụng.");
     }
 
-    await set(ref(rtdb, `userLicenses/${user.uid}/${keyHash}`), true);
-    await refreshLicense();
+    await set(ref(rtdb, `userLicenses/${licenseUser.uid}/${keyHash}`), true);
+    await refreshLicense(licenseUser);
     return { ...claimedRecord, keyHash };
   }, [user?.uid, user?.isAnonymous, user?.displayName, refreshLicense]);
 

@@ -1,6 +1,20 @@
 export const LICENSE_PLANS = [1, 3, 6, 12];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export const isValidLicenseDuration = (license) => {
+  const hasNoDurationDays = license?.durationDays === undefined || license?.durationDays === null;
+  return (LICENSE_PLANS.includes(Number(license?.months)) && hasNoDurationDays) ||
+    (Number(license?.months) === 0 && Number(license?.durationDays) === 1);
+};
+
+export const addLicenseDuration = (timestamp, license) =>
+  timestamp + (Number(license?.durationDays) === 1
+    ? DAY_MS
+    : Number(license?.months) * 30 * DAY_MS);
+
+export const getLicenseDurationLabel = (license) =>
+  Number(license?.durationDays) === 1 ? "1 ngày dùng thử" : `${license?.months} tháng`;
+
 export const normalizeLicenseKey = (value) =>
   String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 

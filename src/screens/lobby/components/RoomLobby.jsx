@@ -18,6 +18,7 @@ import { LicenseAdminPanel } from "./LicenseAdminPanel";
 import { QRScannerModal } from "../../../components/shared/QRScannerModal";
 import { GuestNameDialog } from "../../../components/shared/GuestNameDialog";
 import { getRoomCodeFromQR, getRoomOwnerName, isGuestUser, shouldPromptForGuestName } from "../../../utils/roomJoin";
+import { getLicenseDurationLabel } from "../../../utils/license";
 
 const GUEST_NAME_STORAGE_KEY = "karaoke_saved_guest_name";
 
@@ -53,6 +54,12 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
     hadSavedGuestNameOnOpen.current = Boolean(getSavedGuestName());
   }
 
+  const guestTrialActive = Boolean(
+    user?.isAnonymous &&
+    Number(activeLicense?.durationDays) === 1 &&
+    Number(activeLicense?.expiresAt) > getServerTime()
+  );
+
   useEffect(() => {
     if (urlRoomCode) {
       setJoinCode(urlRoomCode.toUpperCase());
@@ -76,7 +83,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       return;
     }
 
-    if (!user || user.isAnonymous) {
+    if (!user || (user.isAnonymous && !guestTrialActive)) {
       onRequireAuth({ 
         requiredGoogle: true, 
         title: "Đăng nhập để tạo phòng (Host)",
@@ -91,7 +98,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
 
       const roomLicense = await refreshLicense();
       if (!roomLicense || Number(roomLicense.expiresAt) <= getServerTime()) {
-        onNotify?.("Tài khoản chưa có license còn hạn. Hãy nhập license key bên dưới để kích hoạt gói 1, 3, 6 hoặc 12 tháng.", "Cần kích hoạt license");
+        onNotify?.("Tài khoản chưa có license còn hạn. Hãy nhập mã dùng thử 1 ngày hoặc license key để tiếp tục.", "Cần kích hoạt license");
         return;
       }
 
@@ -148,11 +155,12 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
     setRedeemingLicense(true);
     setLicenseFeedback(null);
     try {
-      const redeemed = await redeemLicense(licenseKey);
+      const licenseUser = user || await loginAsGuest("");
+      const redeemed = await redeemLicense(licenseKey, licenseUser);
       setLicenseKey("");
       setLicenseFeedback({
         type: "success",
-        message: `Đã kích hoạt gói ${redeemed.months} tháng. License có hiệu lực đến ${new Date(redeemed.expiresAt).toLocaleDateString("vi-VN")}.`
+        message: `Đã kích hoạt ${getLicenseDurationLabel(redeemed)}. License có hiệu lực đến ${new Date(redeemed.expiresAt).toLocaleString("vi-VN")}.`
       });
     } catch (err) {
       setLicenseFeedback({ type: "error", message: err.message || "Không thể kích hoạt license key." });
@@ -349,7 +357,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         <p className="mx-auto max-w-xl text-sm leading-6 text-slate-300 md:mx-0 md:text-base md:leading-7">
           Mở video trên máy tính hoặc TV, mọi người dùng điện thoại để xem lời và chọn bài hát cùng nhau.
         </p>
-        {(!user || user.isAnonymous) && (
+        {(!user || user.isAnonymous) && !guestTrialActive && (
           <div className="pt-1">
             <p className="mb-2 text-xs text-slate-400">
               Host đã tạo phòng trên thiết bị khác? Đăng nhập cùng tài khoản Google để dùng quyền Host ở đây.

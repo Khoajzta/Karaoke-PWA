@@ -10,11 +10,14 @@ import {
   ShieldCheck, 
   Zap,
   Smartphone,
-  Users
+  Users,
+  KeyRound,
+  Loader2
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useLicense } from "../../context/LicenseContext";
 import { onValue, ref, rtdb, subscribeServerTimeOffset } from "../../firebase";
+import { getLicenseDurationLabel } from "../../utils/license";
 
 export const Navbar = ({ 
   roomId, 
@@ -31,13 +34,16 @@ export const Navbar = ({
   memberCount = 1,
   membersList = []
 }) => {
-  const { user, logout } = useAuth();
-  const { isLicenseAdmin } = useLicense();
+  const { user, logout, loginAsGuest, isConfigured } = useAuth();
+  const { activeLicense, isLicenseAdmin, redeemLicense } = useLicense();
   const [copied, setCopied] = useState(false);
   const [uidCopied, setUidCopied] = useState(false);
   const [offsetMs, setOffsetMs] = useState(0);
   const [isMembersOpen, setIsMembersOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const [licenseCode, setLicenseCode] = useState("");
+  const [redeemingLicense, setRedeemingLicense] = useState(false);
+  const [licenseFeedback, setLicenseFeedback] = useState(null);
   const [searchCallsToday, setSearchCallsToday] = useState(0);
   const [searchUsageDayKey, setSearchUsageDayKey] = useState(() => new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Los_Angeles",
@@ -135,6 +141,25 @@ export const Navbar = ({
   const handleAccountLogout = () => {
     setIsAccountOpen(false);
     return (onLogout || logout)();
+  };
+
+  const handleRedeemLicense = async (event) => {
+    event.preventDefault();
+    setRedeemingLicense(true);
+    setLicenseFeedback(null);
+    try {
+      const licenseUser = user || await loginAsGuest("");
+      const redeemed = await redeemLicense(licenseCode, licenseUser);
+      setLicenseCode("");
+      setLicenseFeedback({
+        type: "success",
+        message: `Đã kích hoạt ${getLicenseDurationLabel(redeemed)}, hết hạn ${new Date(redeemed.expiresAt).toLocaleString("vi-VN")}.`
+      });
+    } catch (error) {
+      setLicenseFeedback({ type: "error", message: error.message || "Không thể kích hoạt mã." });
+    } finally {
+      setRedeemingLicense(false);
+    }
   };
 
   return (
@@ -298,21 +323,19 @@ export const Navbar = ({
 
         {/* Right: User + actions */}
         <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-          {user && (
-            <>
-              <div className="relative" ref={accountActionsRef}>
+          <div className="relative" ref={accountActionsRef}>
                 <button
                   ref={accountTriggerRef}
                   type="button"
                   onClick={() => setIsAccountOpen((open) => !open)}
-                  aria-label={`Tài khoản: ${user.displayName || "Khách"}`}
+                  aria-label={`Tài khoản: ${user?.displayName || "Khách"}`}
                   aria-expanded={isAccountOpen}
                   aria-controls="account-actions"
                   title="Tài khoản"
                   className="h-9 flex items-center gap-1 bg-slate-800/60 border border-slate-700/60 px-1.5 sm:px-2 rounded-xl hover:bg-slate-800 transition"
                 >
-                  {user.photoURL ? (
-                    <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full flex-shrink-0" />
+                    {user?.photoURL ? (
+                      <img src={user.photoURL} alt="" className="w-5 h-5 rounded-full flex-shrink-0" />
                   ) : (
                     <User className="w-5 h-5 text-slate-400 flex-shrink-0" />
                   )}
@@ -321,15 +344,50 @@ export const Navbar = ({
                       HOST
                     </span>
                   )}
-                  <span className="hidden sm:block text-xs font-medium text-slate-200 max-w-[72px] truncate">
-                    {user.displayName || "Khách"}
+                  <span className={`${user && !user.isAnonymous ? "hidden sm:block" : "block"} text-xs font-medium text-slate-200 max-w-[72px] truncate`}>
+                    {user?.displayName || "Khách"}
                   </span>
                 </button>
 
                 {isAccountOpen && (
-                  <div id="account-actions" className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-slate-700 bg-slate-900 p-2 shadow-2xl z-50">
+                  <div id="account-actions" className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-2 shadow-2xl">
                     <div className="px-3 py-2 text-xs text-slate-400 truncate border-b border-slate-800">
-                      {user.displayName || "Khách"}
+                      {user?.displayName || "Khách"}
+                    </div>
+                    <div className="mt-2 rounded-xl border border-slate-700/70 bg-slate-800/50 p-3">
+                      {activeLicense ? (
+                        <p className="text-xs leading-relaxed text-emerald-200">
+                          <span className="font-semibold">Đang có quyền sử dụng</span>
+                          <br />Hết hạn {new Date(activeLicense.expiresAt).toLocaleString("vi-VN")}
+                        </p>
+                      ) : (
+                        <>
+                          <label htmlFor="account-license-code" className="flex items-center gap-1.5 text-xs font-semibold text-slate-200">
+                            <KeyRound className="h-3.5 w-3.5 text-emerald-300" />
+                            {!user || user.isAnonymous ? "Nhập mã dùng thử 1 ngày" : "Nhập mã dùng thử / license"}
+                          </label>
+                          <p className="mt-1 text-[10px] text-slate-400">
+                            {!user || user.isAnonymous ? "Dùng 24 giờ trên thiết bị này, không cần đăng nhập Google." : "Mã dùng thử có hiệu lực 24 giờ kể từ lúc kích hoạt."}
+                          </p>
+                          <form onSubmit={handleRedeemLicense} className="mt-2 space-y-2">
+                            <input
+                              id="account-license-code"
+                              type="text"
+                              value={licenseCode}
+                              onChange={(event) => setLicenseCode(event.target.value.toUpperCase())}
+                              placeholder="Nhập mã của bạn"
+                              autoComplete="off"
+                              aria-label="Mã dùng thử hoặc license"
+                              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 font-mono text-xs tracking-wider text-white placeholder:font-sans placeholder:tracking-normal placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                            />
+                            <button type="submit" disabled={redeemingLicense || !licenseCode.trim() || !isConfigured} className="flex min-h-9 w-full items-center justify-center gap-2 rounded-lg bg-emerald-400 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60">
+                              {redeemingLicense && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                              {redeemingLicense ? "Đang kích hoạt..." : "Kích hoạt mã"}
+                            </button>
+                          </form>
+                        </>
+                      )}
+                      {licenseFeedback && <p role="status" className={`mt-2 text-[11px] leading-relaxed ${licenseFeedback.type === "success" ? "text-emerald-300" : "text-rose-300"}`}>{licenseFeedback.message}</p>}
                     </div>
                     {isLicenseAdmin && (
                       <div className="mt-2 rounded-xl border border-slate-700/70 bg-slate-800/60 px-3 py-2.5">
@@ -342,7 +400,7 @@ export const Navbar = ({
                         </div>
                       </div>
                     )}
-                    <button
+                    {user?.uid && <button
                       type="button"
                       onClick={handleCopyUid}
                       title={user.uid}
@@ -350,8 +408,8 @@ export const Navbar = ({
                     >
                       {uidCopied ? <Check className="w-4 h-4 flex-shrink-0 text-emerald-400" /> : <Copy className="w-4 h-4 flex-shrink-0 text-slate-400" />}
                       <span>{uidCopied ? "Đã sao chép UID" : "Sao chép UID"}</span>
-                    </button>
-                    {!user.isAnonymous && (
+                    </button>}
+                    {user && !user.isAnonymous && (
                       <button
                         type="button"
                         onClick={handleAccountLogout}
@@ -363,9 +421,7 @@ export const Navbar = ({
                     )}
                   </div>
                 )}
-              </div>
-            </>
-          )}
+          </div>
 
           {/* Keep room exit available if authentication expires while the room is open. */}
           {roomId && (

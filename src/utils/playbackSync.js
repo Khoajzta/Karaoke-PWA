@@ -1,3 +1,6 @@
+// Compensate for the host's observed ~300 ms playback startup delay.
+export const PLAYBACK_COMMAND_LEAD_MS = 300;
+
 export const getFastestPlaybackTarget = ({
   currentServerTime,
   anchorServerTime,

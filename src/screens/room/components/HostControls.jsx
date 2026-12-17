@@ -13,7 +13,7 @@ import {
   Smartphone
 } from "lucide-react";
 import { rtdb, ref, update, getServerTime } from "../../../firebase";
-import { getFastestPlaybackTarget } from "../../../utils/playbackSync";
+import { getFastestPlaybackTarget, PLAYBACK_COMMAND_LEAD_MS } from "../../../utils/playbackSync";
 
 const createAdvanceToken = () => `${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
@@ -69,8 +69,8 @@ export const HostControls = ({
     const nowServer = getServerTime();
     const tVideo = currentTime;
 
-    // Anchor server time = nowServer - (T_video * 1000)
-    const anchor = nowServer - Math.round(tVideo * 1000);
+    // Leave room for the host's early play command while preserving the video position.
+    const anchor = nowServer + PLAYBACK_COMMAND_LEAD_MS - Math.round(tVideo * 1000);
 
     await update(ref(rtdb, `rooms/${roomId}/playback`), {
       state: "playing",

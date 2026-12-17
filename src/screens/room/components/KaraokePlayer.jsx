@@ -12,7 +12,7 @@ import {
   Mic2
 } from "lucide-react";
 import { getServerTime, getServerTimeOffset, rtdb, ref, update } from "../../../firebase";
-import { getFastestPlaybackTarget } from "../../../utils/playbackSync";
+import { getFastestPlaybackTarget, PLAYBACK_COMMAND_LEAD_MS } from "../../../utils/playbackSync";
 
 const formatPlaybackTime = (seconds) => {
   const totalSeconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
@@ -142,10 +142,14 @@ export const KaraokePlayer = ({
       }
       const anchor = playback.anchorServerTime;
       const delay = Number.isFinite(anchor) ? anchor - getServerTime() : 0;
+      const commandDelay = Math.max(0, delay - (isHost ? PLAYBACK_COMMAND_LEAD_MS : 0));
 
       if (delay > 0) {
         player.pauseVideo();
-        player.seekTo(0, true);
+        const startAt = Number.isFinite(playback?.pausedAt)
+          ? Math.max(0, playback.pausedAt)
+          : 0;
+        player.seekTo(startAt, true);
         playbackStartTimerRef.current = setTimeout(() => {
           safeCall((readyPlayer) => {
             if (isLocallyPausedRef.current) {
@@ -155,7 +159,7 @@ export const KaraokePlayer = ({
             readyPlayer.playVideo();
           });
           playbackStartTimerRef.current = null;
-        }, delay);
+        }, commandDelay);
         return;
       }
 
@@ -164,7 +168,7 @@ export const KaraokePlayer = ({
       }
       player.playVideo();
     });
-  }, [playback?.state, playback?.anchorServerTime, safeCall]);
+  }, [playback?.state, playback?.anchorServerTime, playback?.pausedAt, isHost, safeCall]);
 
   const handleSyncThisDevice = () => {
     if (isHost || !playback?.videoId) return;
@@ -755,37 +759,67 @@ export const KaraokePlayer = ({
     if (isHost || isLocallyPausedRef.current || playback?.state !== "playing") return;
 
     const playerState = event.data;
-    const isNotPlaying = playerState === -1 || playerState === 2 || playerState === 5;
-    if (!isNotPlaying) {
+    if (playerState === 1) {
       if (playbackRecoveryTimerRef.current) {
         clearTimeout(playbackRecoveryTimerRef.current);
         playbackRecoveryTimerRef.current = null;
+      }
+
+      // A stale autoplay or a late YouTube callback must not start the next
+      // song before the room's shared start time.
+      if (Number.isFinite(playback.anchorServerTime) && getServerTime() < playback.anchorServerTime) {
+        safeCall((player) => {
+          player.pauseVideo();
+          player.seekTo(Math.max(0, playback.pausedAt || 0), true);
+        });
+        applySharedPlayback();
       }
       return;
     }
 
     if (playbackRecoveryTimerRef.current) clearTimeout(playbackRecoveryTimerRef.current);
     const expectedVideoId = playback.videoId;
-    playbackRecoveryTimerRef.current = setTimeout(() => {
+    const recoverPlayback = () => {
       playbackRecoveryTimerRef.current = null;
       if (document.visibilityState !== "visible") return;
       if (isLocallyPausedRef.current) return;
       if (playback?.state !== "playing" || playback?.videoId !== expectedVideoId) return;
 
       safeCall((player) => {
-        if (player.getPlayerState() === 1) return;
+        const nowServer = getServerTime();
+        if (player.getPlayerState() === 1) {
+          if (Number.isFinite(playback.anchorServerTime) && nowServer < playback.anchorServerTime) {
+            player.pauseVideo();
+            player.seekTo(Math.max(0, playback.pausedAt || 0), true);
+            applySharedPlayback();
+          }
+          return;
+        }
+        if (Number.isFinite(playback.anchorServerTime) && nowServer < playback.anchorServerTime) {
+          playbackRecoveryTimerRef.current = setTimeout(
+            recoverPlayback,
+            playback.anchorServerTime - nowServer
+          );
+          return;
+        }
         if (Date.now() < visibilityResumeUntilRef.current) {
           player.playVideo();
           return;
         }
-        const anchor = playback.anchorServerTime;
-        const target = Number.isFinite(anchor)
-          ? Math.max(0, (getServerTime() - anchor) / 1000)
-          : 0;
+        const currentTime = player.getCurrentTime();
+        const target = getFastestPlaybackTarget({
+          currentServerTime: nowServer,
+          anchorServerTime: playback.anchorServerTime,
+          currentTime: Number.isFinite(currentTime) ? currentTime : 0,
+          videoId: expectedVideoId,
+          seekTrigger: playback.seekTrigger,
+          peerPositions: peerPositionsRef.current
+        });
         player.seekTo(target, true);
         player.playVideo();
       });
-    }, 900);
+    };
+    playbackRecoveryTimerRef.current = setTimeout(recoverPlayback, 900);
   };
 
   // YouTube Player Options
@@ -793,7 +827,9 @@ export const KaraokePlayer = ({
     height: "100%",
     width: "100%",
     playerVars: {
-      autoplay: 1,
+      // react-youtube otherwise calls loadVideoById on every videoId change,
+      // which starts each client's next song as soon as its iframe is ready.
+      autoplay: 0,
       // On mobile/member, disable native controls so users don't break sync accidentally
       // Host playback uses HostControls so actions are shared through Firebase.
       controls: 0,

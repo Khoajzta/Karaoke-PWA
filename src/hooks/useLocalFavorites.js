@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 
 const FAVORITES_EVENT = "karaoke:favorites-changed";
 
-const getStorageKey = (userId) => `karaoke_favorites_${userId}`;
+const getStorageKey = (userId, listType = "karaoke") => listType === "non-karaoke"
+  ? `karaoke_favorites_non_karaoke_${userId}`
+  : `karaoke_favorites_${userId}`;
 
 const readFavorites = (storageKey) => {
   if (!storageKey) return [];
@@ -14,8 +16,8 @@ const readFavorites = (storageKey) => {
   }
 };
 
-export const useLocalFavorites = (userId) => {
-  const storageKey = userId ? getStorageKey(userId) : null;
+export const useLocalFavorites = (userId, listType = "karaoke") => {
+  const storageKey = userId ? getStorageKey(userId, listType) : null;
   const [storedFavorites, setStoredFavorites] = useState({ key: null, songs: [] });
 
   useEffect(() => {

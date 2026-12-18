@@ -52,6 +52,7 @@ export const KaraokePlayer = ({
   const playbackStartTimerRef = useRef(null);
   const playbackRecoveryTimerRef = useRef(null);
   const visibilityRecoveryTimerRef = useRef(null);
+  const hostDurationWriteRef = useRef(null);
   const lastSyncSeekAtRef = useRef(0);
   const visibilityResumeUntilRef = useRef(0);
 
@@ -201,6 +202,42 @@ export const KaraokePlayer = ({
         : "Đã đồng bộ thiết bị này");
     });
   };
+
+  const publishHostDuration = useCallback((player) => {
+    if (!isHost || !roomId || !playback?.videoId || !player) return;
+
+    try {
+      const currentVideoId = player.getVideoData?.()?.video_id;
+      if (currentVideoId !== playback.videoId) return;
+
+      const rawDuration = player.getDuration?.();
+      if (!Number.isFinite(rawDuration) || rawDuration <= 0) return;
+
+      const duration = Math.round(rawDuration * 1000) / 1000;
+      if (Number.isFinite(playback.duration) && Math.abs(playback.duration - duration) < 0.5) return;
+
+      const playbackVersion = playback.advanceToken || playback.anchorServerTime || "initial";
+      const writeKey = `${playback.videoId}:${playbackVersion}:${duration}`;
+      if (hostDurationWriteRef.current === writeKey) return;
+
+      hostDurationWriteRef.current = writeKey;
+      update(ref(rtdb, `rooms/${roomId}/playback`), { duration }).catch((error) => {
+        if (hostDurationWriteRef.current === writeKey) hostDurationWriteRef.current = null;
+        console.warn("Could not publish the current video duration:", error);
+      });
+    } catch {
+      // The YouTube iframe may not have loaded its video metadata yet.
+    }
+  }, [isHost, roomId, playback?.videoId, playback?.duration, playback?.advanceToken, playback?.anchorServerTime]);
+
+  useEffect(() => {
+    if (!isHost || !playerReady || !playback?.videoId) return undefined;
+
+    const publishDuration = () => safeCall(publishHostDuration);
+    publishDuration();
+    const interval = setInterval(publishDuration, 1000);
+    return () => clearInterval(interval);
+  }, [isHost, playerReady, playback?.videoId, publishHostDuration, safeCall]);
 
   const handleToggleLocalPlayback = () => {
     if (isHost || !playback?.videoId || playback?.state !== "playing") return;
@@ -580,6 +617,8 @@ export const KaraokePlayer = ({
     // Give YouTube Iframe API 150ms to finish DOM binding before sending postMessages
     setTimeout(() => {
       safeCall((p) => {
+        publishHostDuration(p);
+
         // Luôn bật tiếng khi video sẵn sàng — member tự mute nếu muốn
         if (!isHost) {
           p.setVolume(hostVolume);
@@ -793,7 +832,11 @@ export const KaraokePlayer = ({
   // play/seek calls. If YouTube reports it paused or cued, retry against the
   // current shared anchor once the iframe has had time to load the new video.
   const handlePlayerStateChange = (event) => {
-    if (isHost || isLocallyPausedRef.current || playback?.state !== "playing") return;
+    if (isHost) {
+      publishHostDuration(event.target);
+      return;
+    }
+    if (isLocallyPausedRef.current || playback?.state !== "playing") return;
 
     const playerState = event.data;
     if (playerState === 1) {

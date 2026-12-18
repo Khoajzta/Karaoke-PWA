@@ -116,6 +116,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
           anchorServerTime: null,
           pausedAt: 0,
           advanceToken: "",
+          duration: null,
           memberMuted: false
         },
         queueSequence: 0,

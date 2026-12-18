@@ -750,6 +750,9 @@ export function App() {
       state: "playing",
       anchorServerTime: startAtServerTime,
       pausedAt: 0,
+      duration: song.videoId === roomData?.playback?.videoId
+        ? (roomData?.playback?.duration ?? null)
+        : null,
       advanceToken: createPlaybackToken(user.uid)
     });
 
@@ -843,6 +846,9 @@ export function App() {
             state: "playing",
             anchorServerTime: getServerTime() + 3000,
             pausedAt: 0,
+            duration: nextEntry.videoId === latestPlayback.videoId
+              ? (latestPlayback.duration ?? null)
+              : null,
             advanceToken: requestToken
           };
         }

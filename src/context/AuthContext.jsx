@@ -14,6 +14,14 @@ import {
 
 const AuthContext = createContext(null);
 
+const clearLegacyGuestName = () => {
+  try {
+    localStorage.removeItem("karaoke_guest_name");
+  } catch {
+    // Clearing an old preference must not interrupt authentication.
+  }
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +37,7 @@ export const AuthProvider = ({ children }) => {
     const startAuthListener = () => {
       if (!active) return;
       unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-        localStorage.removeItem("karaoke_guest_name");
+        clearLegacyGuestName();
         if (currentUser?.isAnonymous && currentUser.displayName) {
           try {
             await updateProfile(currentUser, { displayName: null });
@@ -64,7 +72,7 @@ export const AuthProvider = ({ children }) => {
     }
     const result = await signInWithPopup(auth, googleProvider);
     setUser(result.user);
-    localStorage.removeItem("karaoke_guest_name");
+    clearLegacyGuestName();
     return result.user;
   };
 
@@ -77,7 +85,7 @@ export const AuthProvider = ({ children }) => {
       return auth.currentUser;
     }
 
-    localStorage.removeItem("karaoke_guest_name");
+    clearLegacyGuestName();
 
     // Guest names are room-only data; never persist them in Firebase Auth.
     if (auth.currentUser && auth.currentUser.isAnonymous) {
@@ -94,7 +102,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = async () => {
-    localStorage.removeItem("karaoke_guest_name");
+    clearLegacyGuestName();
     if (auth) {
       await fbSignOut(auth);
     }

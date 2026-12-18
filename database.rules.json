@@ -51,6 +51,12 @@
             }
           }
         },
+        "memberVideoDisabled": {
+          "$memberUid": {
+            ".write": "auth != null && root.child('rooms').child($roomId).child('members').child($memberUid).exists() && (root.child('rooms').child($roomId).child('info').child('hostUid').val() === auth.uid || root.child('rooms').child($roomId).child('info').child('coHosts').child(auth.uid).val() === true)",
+            ".validate": "newData.isBoolean()"
+          }
+        },
         "queueSequence": {
           ".write": "auth != null && newData.exists() && root.child('rooms').child($roomId).child('info').child('hostUid').exists() && (root.child('rooms').child($roomId).child('info').child('hostUid').val() === auth.uid || root.child('rooms').child($roomId).child('info').child('coHosts').child(auth.uid).val() === true || root.child('rooms').child($roomId).child('members').child(auth.uid).exists())",
           ".validate": "newData.isNumber() && newData.val() >= 0 && (!data.exists() || newData.val() > data.val())"

@@ -9,7 +9,8 @@ import {
   Minimize2,
   RotateCw,
   Expand,
-  Mic2
+  Mic2,
+  VideoOff
 } from "lucide-react";
 import { getServerTime, getServerTimeOffset, rtdb, ref, update } from "../../../firebase";
 import { getFastestPlaybackTarget, PLAYBACK_COMMAND_LEAD_MS } from "../../../utils/playbackSync";
@@ -24,6 +25,7 @@ export const KaraokePlayer = ({
   memberId,
   peerPositions = {},
   isHost,
+  videoDisabled = false,
   playback,
   nextSongTitle,
   onSongEnd,
@@ -249,6 +251,7 @@ export const KaraokePlayer = ({
   // has had more time to resume.
   useEffect(() => {
     const handleVisibilityChange = () => {
+      if (videoDisabled) return;
       if (document.visibilityState !== "visible") {
         if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
         visibilityRecoveryTimerRef.current = null;
@@ -319,7 +322,7 @@ export const KaraokePlayer = ({
       if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
       visibilityRecoveryTimerRef.current = null;
     };
-  }, [playback?.state, playback?.pausedAt, playback?.anchorServerTime, playback?.videoId, playback?.seekTrigger, safeCall]);
+  }, [playback?.state, playback?.pausedAt, playback?.anchorServerTime, playback?.videoId, playback?.seekTrigger, safeCall, videoDisabled]);
 
   useEffect(() => {
     if (!playback?.videoId || !playerReady) {
@@ -394,7 +397,11 @@ export const KaraokePlayer = ({
   // AUTO FULLSCREEN ON NEW SONG FOR MEMBER
   // ==========================================
   useEffect(() => {
-    if (isHost) return; // Only Member triggers auto-fullscreen
+    if (isHost) return; // Only members use auto-fullscreen
+    if (videoDisabled) {
+      lastVideoIdRef.current = playback?.videoId;
+      return;
+    }
     if (!playback?.videoId) return;
 
     // Detect when videoId changes
@@ -415,7 +422,7 @@ export const KaraokePlayer = ({
     } else if (!lastVideoIdRef.current) {
       lastVideoIdRef.current = playback.videoId;
     }
-  }, [playback?.videoId, isHost, autoFullscreenEnabled, isMobileSearchOpen]);
+  }, [playback?.videoId, isHost, videoDisabled, autoFullscreenEnabled, isMobileSearchOpen]);
 
   // Report each active player's position so every device can follow the one
   // furthest ahead. The room presence effect removes this data on disconnect.
@@ -450,6 +457,10 @@ export const KaraokePlayer = ({
 
   useEffect(() => {
     if (isHost) return; // Only Member reacts to Host's remote command
+    if (videoDisabled) {
+      lastRemoteTriggerRef.current = playback?.memberFullscreenTrigger;
+      return;
+    }
     if (playback?.memberFullscreenTrigger && playback.memberFullscreenTrigger !== lastRemoteTriggerRef.current) {
       lastRemoteTriggerRef.current = playback.memberFullscreenTrigger;
       if (playback.memberFullscreen) {
@@ -473,7 +484,7 @@ export const KaraokePlayer = ({
         } catch (e) {}
       }
     }
-  }, [playback?.memberFullscreenTrigger, playback?.memberFullscreen, isHost, isMobileSearchOpen]);
+  }, [playback?.memberFullscreenTrigger, playback?.memberFullscreen, isHost, isMobileSearchOpen, videoDisabled]);
 
   // ==========================================
   // HOST REMOTE MUTE / UNMUTE LISTENER
@@ -500,6 +511,32 @@ export const KaraokePlayer = ({
       } catch (e) {}
     }
   };
+
+  useEffect(() => {
+    if (!videoDisabled || isHost || !isFullscreen) return;
+    setIsFullscreen(false);
+    setIsRotated(false);
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch (e) {}
+  }, [videoDisabled, isHost, isFullscreen]);
+
+  useEffect(() => {
+    if (!videoDisabled || isHost) return;
+    if (playbackStartTimerRef.current) clearTimeout(playbackStartTimerRef.current);
+    if (playbackRecoveryTimerRef.current) clearTimeout(playbackRecoveryTimerRef.current);
+    if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
+    playbackStartTimerRef.current = null;
+    playbackRecoveryTimerRef.current = null;
+    visibilityRecoveryTimerRef.current = null;
+    playerRef.current = null;
+    setPlayerReady(false);
+    setSecondsRemaining(Infinity);
+    setPlayerCurrentTime(0);
+    setPlayerDuration(0);
+  }, [videoDisabled, isHost]);
 
   useEffect(() => {
     if (!fullscreenToggleRef) return undefined;
@@ -859,6 +896,19 @@ export const KaraokePlayer = ({
                 : { color: "bg-emerald-400", label: "Đồng bộ ổn định" };
 
   const controlColumns = isMobileSearchOpen ? "grid-cols-2 lg:grid-cols-4" : "grid-cols-2 sm:grid-cols-4";
+
+  if (!isHost && videoDisabled) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex w-full items-center gap-2 rounded-xl border border-white/10 bg-slate-900/70 px-3 py-2.5 text-xs text-slate-300"
+      >
+        <VideoOff className="h-4 w-4 flex-shrink-0 text-slate-500" aria-hidden="true" />
+        <span>Chủ phòng đã tắt video và âm thanh trên thiết bị này.</span>
+      </div>
+    );
+  }
 
   if (!playback?.videoId) {
     return (

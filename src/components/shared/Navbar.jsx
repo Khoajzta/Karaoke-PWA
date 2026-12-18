@@ -12,7 +12,9 @@ import {
   Smartphone,
   Users,
   KeyRound,
-  Loader2
+  Loader2,
+  Video,
+  VideoOff
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useLicense } from "../../context/LicenseContext";
@@ -30,6 +32,7 @@ export const Navbar = ({
   onAddHost,
   onRemoveHost,
   onSetMemberVolume,
+  onSetMemberVideoDisabled,
   wakeLockActive,
   memberCount = 1,
   membersList = []
@@ -275,6 +278,19 @@ export const Navbar = ({
                           </button>
                         )}
                        </div>
+                       {isHost && !m.isHost && (
+                         <button
+                           type="button"
+                           onClick={() => onSetMemberVideoDisabled?.(m, !m.videoDisabled)}
+                           title={m.videoDisabled ? `Bật lại video và âm thanh của ${m.name || "khách"}` : `Tắt video và âm thanh của ${m.name || "khách"}`}
+                           aria-label={m.videoDisabled ? `Bật lại video và âm thanh của ${m.name || "khách"}` : `Tắt video và âm thanh của ${m.name || "khách"}`}
+                           aria-pressed={Boolean(m.videoDisabled)}
+                           className={`ml-8 flex min-h-8 w-[calc(100%-2rem)] items-center gap-1.5 rounded-lg border px-2 py-1 text-[10px] font-semibold transition ${m.videoDisabled ? "border-rose-500/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20" : "border-slate-700 bg-slate-800/70 text-slate-300 hover:bg-slate-700"}`}
+                         >
+                           {m.videoDisabled ? <Video className="h-3.5 w-3.5" /> : <VideoOff className="h-3.5 w-3.5" />}
+                           <span>{m.videoDisabled ? "Bật lại video và âm thanh" : "Tắt video và âm thanh"}</span>
+                         </button>
+                       )}
                        {isHost && !m.isHost && (
                          <label className="flex items-center gap-2 pl-8 text-[10px] text-slate-400">
                            <span className="whitespace-nowrap">Âm lượng {m.hostVolume ?? 100}%</span>

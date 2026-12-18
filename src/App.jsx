@@ -426,13 +426,16 @@ export function App() {
     if (!roomData?.members) return [];
     return Object.entries(roomData.members)
       .filter(([key, member]) => key !== "_state" && member != null)
-      .map(([, member]) => member)
+      .map(([uid, member]) => ({
+        ...member,
+        videoDisabled: Boolean(roomData?.memberVideoDisabled?.[uid])
+      }))
       .sort((a, b) => {
       if (a.isHost) return -1;
       if (b.isHost) return 1;
       return (a.joinedAt || 0) - (b.joinedAt || 0);
       });
-  }, [roomData?.members]);
+  }, [roomData?.members, roomData?.memberVideoDisabled]);
 
   const memberCount = membersList.length;
 
@@ -562,6 +565,16 @@ export function App() {
     await update(ref(rtdb, `rooms/${currentRoomId}/members/${member.uid}`), {
       hostVolume: Math.max(0, Math.min(100, Number(volume)))
     });
+  };
+
+  const handleSetMemberVideoDisabled = async (member, videoDisabled) => {
+    if (!isHost || !currentRoomId || !member?.uid || member.isHost) return;
+    try {
+      await set(ref(rtdb, `rooms/${currentRoomId}/memberVideoDisabled/${member.uid}`), Boolean(videoDisabled));
+    } catch (error) {
+      console.error("Could not change member video visibility:", error);
+      await showAlert("Không thể thay đổi màn hình video của thành viên này. Hãy thử lại.");
+    }
   };
 
   // Handle Leave Room: If Host leaves, remove the room completely from RTDB
@@ -908,6 +921,7 @@ export function App() {
           onAddHost={handleAddHost}
           onRemoveHost={handleRemoveHost}
           onSetMemberVolume={handleSetMemberVolume}
+          onSetMemberVideoDisabled={handleSetMemberVideoDisabled}
           wakeLockActive={wakeLockActive}
           memberCount={memberCount}
           membersList={membersList}
@@ -1110,6 +1124,7 @@ export function App() {
                         memberId={user?.uid}
                         peerPositions={roomData?.members}
                         isHost={false}
+                        videoDisabled={Boolean(roomData?.memberVideoDisabled?.[user?.uid])}
                         playback={roomData?.playback}
                         nextSongTitle={queueItems[0]?.title}
                         onSongEnd={handleNextSong}

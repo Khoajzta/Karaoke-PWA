@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Clipboard, KeyRound, Loader2, RotateCcw, ShieldAlert, Trash2, X } from "lucide-react";
+import { Check, Clipboard, KeyRound, Loader2, Music2, RotateCcw, ShieldAlert, Trash2, X } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 import { useLicense } from "../../../context/LicenseContext";
 import { onValue, ref, rtdb, runTransaction, serverTimestamp, set, update } from "../../../firebase";
 import { hashLicenseKey, LICENSE_PLANS, normalizeLicenseKey } from "../../../utils/license";
+import { SavedSongsAdminView } from "./SavedSongsAdminView";
 
 const LICENSE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const MAX_BATCH_SIZE = 50;
@@ -47,6 +48,7 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
   const [feedback, setFeedback] = useState("");
   const [copied, setCopied] = useState(false);
   const [processingKeyHash, setProcessingKeyHash] = useState("");
+  const [activeAdminTab, setActiveAdminTab] = useState("licenses");
 
   useEffect(() => {
     if (!open || !isLicenseAdmin || !rtdb) return undefined;
@@ -220,7 +222,7 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
           <div>
             <div className="flex items-center gap-2 text-amber-300">
               <KeyRound className="h-5 w-5" />
-              <h2 id="license-admin-title" className="text-lg font-bold text-white">Quản lý license</h2>
+              <h2 id="license-admin-title" className="text-lg font-bold text-white">{activeAdminTab === "licenses" ? "Quản lý license" : "Bài hát đã lưu"}</h2>
             </div>
             <p className="mt-1 text-xs text-slate-400">Admin: {user?.email || user?.uid}</p>
           </div>
@@ -229,7 +231,33 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
           </button>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto p-4 sm:p-6 lg:grid-cols-[minmax(300px,0.8fr)_minmax(0,1.2fr)] lg:overflow-hidden xl:grid-cols-[minmax(340px,0.8fr)_minmax(0,1.5fr)]">
+        <div role="tablist" aria-label="Khu vực quản trị" className="flex flex-shrink-0 gap-2 border-b border-slate-800 px-4 py-2 sm:px-6">
+          <button
+            type="button"
+            role="tab"
+            id="admin-licenses-tab"
+            aria-controls="admin-licenses-panel"
+            aria-selected={activeAdminTab === "licenses"}
+            onClick={() => setActiveAdminTab("licenses")}
+            className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${activeAdminTab === "licenses" ? "bg-amber-400/10 text-amber-200" : "text-slate-400 hover:bg-slate-800 hover:text-white"}`}
+          >
+            License
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="admin-saved-songs-tab"
+            aria-controls="admin-saved-songs-panel"
+            aria-selected={activeAdminTab === "songs"}
+            onClick={() => setActiveAdminTab("songs")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${activeAdminTab === "songs" ? "bg-emerald-400/10 text-emerald-200" : "text-slate-400 hover:bg-slate-800 hover:text-white"}`}
+          >
+            <Music2 className="h-3.5 w-3.5" /> Bài hát đã lưu
+          </button>
+        </div>
+
+        {activeAdminTab === "songs" ? <SavedSongsAdminView /> : (
+        <div role="tabpanel" id="admin-licenses-panel" aria-labelledby="admin-licenses-tab" className="grid min-h-0 flex-1 grid-cols-1 gap-5 overflow-y-auto p-4 sm:p-6 lg:grid-cols-[minmax(300px,0.8fr)_minmax(0,1.2fr)] lg:overflow-hidden xl:grid-cols-[minmax(340px,0.8fr)_minmax(0,1.5fr)]">
           <section className="space-y-4 lg:min-h-0 lg:overflow-y-auto lg:pr-1">
             <div>
               <h3 className="text-sm font-bold text-white">Tạo license key</h3>
@@ -377,6 +405,7 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
             </div>
           </section>
         </div>
+        )}
       </div>
     </div>
   );

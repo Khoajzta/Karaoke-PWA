@@ -52,12 +52,12 @@ VITE_FIREBASE_APP_ID=1:1234567890:web:abcdef...
 VITE_YOUTUBE_API_KEY=AIzaSy...
 ```
 
-### 3. Cấu hình Firebase Realtime Database Rules
-Rules đã được giới hạn theo vai trò trong `database.rules.json` và được tham chiếu từ `firebase.json`. Chọn đúng Firebase project bằng Firebase CLI, sau đó triển khai Rules:
+### 3. Cấu hình Firebase Rules
+Rules đã được giới hạn theo vai trò trong `database.rules.json` và `firestore.rules`, được tham chiếu từ `firebase.json`. Firestore lưu danh sách yêu thích theo UID và cache tìm kiếm YouTube lâu dài theo truy vấn; cache tìm kiếm chỉ cho người đã xác thực đọc/ghi và không cho xóa qua client. Chọn đúng Firebase project bằng Firebase CLI, sau đó triển khai Rules:
 
 ```bash
 firebase deploy --only database,firestore,hosting
-# Firestore favorites use firestore.rules; enable Cloud Firestore in Firebase Console first.
+# Enable Cloud Firestore in Firebase Console before deploying its rules.
 ```
 
 Phòng chỉ cho tài khoản đã xác thực đọc; host/co-host điều khiển playback và hàng chờ; member chỉ cập nhật presence của chính họ, bài do họ thêm và yêu cầu chuyển bài khi video hiện tại kết thúc. Rules giới hạn yêu cầu vào bài có trong hàng chờ của video hiện tại, còn transaction playback đảm bảo chỉ một thiết bị thắng. Không thay Rules bằng quyền ghi chung `auth != null` ở nhánh `rooms`.

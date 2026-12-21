@@ -1,5 +1,6 @@
 import { endAt, limitToFirst, orderByChild, query } from "firebase/database";
-import { auth, get, getServerTime, ref, remove, rtdb, runTransaction, set } from "../firebase";
+import { doc as firestoreDoc, getDoc, setDoc as setFirestoreDoc } from "firebase/firestore";
+import { auth, firestore, get, getServerTime, ref, remove, rtdb, runTransaction, set } from "../firebase";
 
 const SEARCH_CACHE_TTL_MS = 48 * 60 * 60 * 1000;
 const MAX_EXPIRED_CACHE_ENTRIES_TO_REMOVE = 100;
@@ -167,20 +168,54 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
 
   const cacheQuery = fullQuery.trim().toLocaleLowerCase("vi");
   const now = getServerTime();
+  let firestoreCacheRef = null;
   let cacheRef = null;
+
+  try {
+    const cacheKey = await getSearchCacheKey(cacheQuery);
+
+    if (firestore) {
+      firestoreCacheRef = firestoreDoc(firestore, "searchCache", cacheKey);
+      try {
+        const firestoreSnapshot = await getDoc(firestoreCacheRef);
+        const cachedEntry = firestoreSnapshot.data();
+        if (firestoreSnapshot.exists() && cachedEntry?.query === cacheQuery && isValidSearchResults(cachedEntry.results)) {
+          return cachedEntry.results;
+        }
+      } catch (error) {
+        console.warn("Could not read the permanent YouTube search cache from Firestore:", error);
+      }
+    }
+
+    if (rtdb) cacheRef = ref(rtdb, `searchCache/${cacheKey}`);
+  } catch (error) {
+    console.warn("Could not prepare a YouTube search cache key:", error);
+  }
+
   if (rtdb) {
     try {
-      const cacheKey = await getSearchCacheKey(cacheQuery);
-      cacheRef = ref(rtdb, `searchCache/${cacheKey}`);
-      const cacheSnapshot = await get(cacheRef);
-      const cachedEntry = cacheSnapshot.val();
-      if (cachedEntry?.expiresAt > now && isValidSearchResults(cachedEntry.results)) {
-        removeExpiredSearchCacheEntries(now).catch((error) => {
-          console.warn("Could not clean expired YouTube search cache entries:", error);
-        });
-        return cachedEntry.results;
+      if (cacheRef) {
+        const cacheSnapshot = await get(cacheRef);
+        const cachedEntry = cacheSnapshot.val();
+        if (cachedEntry?.expiresAt > now && isValidSearchResults(cachedEntry.results)) {
+          if (firestoreCacheRef) {
+            try {
+              await setFirestoreDoc(firestoreCacheRef, {
+                query: cacheQuery,
+                results: cachedEntry.results,
+                cachedAt: cachedEntry.cachedAt || now
+              });
+            } catch (error) {
+              console.warn("Could not promote the shared YouTube search cache to Firestore:", error);
+            }
+          }
+          removeExpiredSearchCacheEntries(now).catch((error) => {
+            console.warn("Could not clean expired YouTube search cache entries:", error);
+          });
+          return cachedEntry.results;
+        }
+        if (cacheSnapshot.exists()) await remove(cacheRef);
       }
-      if (cacheSnapshot.exists()) await remove(cacheRef);
     } catch (error) {
       console.warn("Could not read the shared YouTube search cache:", error);
       cacheRef = null;
@@ -212,6 +247,18 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
     thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || `https://img.youtube.com/vi/${item.id.videoId}/hqdefault.jpg`,
     channelTitle: item.snippet.channelTitle
   }));
+
+  if (firestoreCacheRef) {
+    try {
+      await setFirestoreDoc(firestoreCacheRef, {
+        query: cacheQuery,
+        results,
+        cachedAt: now
+      });
+    } catch (error) {
+      console.warn("Could not save the permanent YouTube search cache to Firestore:", error);
+    }
+  }
 
   if (cacheRef) {
     try {

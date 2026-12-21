@@ -2,19 +2,20 @@ import React, { useRef, useState } from "react";
 import { X, Copy, Check, Share2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import { copyTextToClipboard } from "../../utils/clipboard";
 
 export const QRCodeModal = ({ isOpen, onClose, roomId }) => {
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("idle");
   const dialogRef = useRef(null);
   useModalAccessibility(isOpen && Boolean(roomId), onClose, dialogRef);
   if (!isOpen || !roomId) return null;
 
   const roomUrl = `${window.location.origin}${window.location.pathname}?room=${roomId}`;
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(roomUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    const copySucceeded = await copyTextToClipboard(roomUrl);
+    setCopyStatus(copySucceeded ? "success" : "error");
+    if (copySucceeded) window.setTimeout(() => setCopyStatus("idle"), 2000);
   };
 
   const handleShare = async () => {
@@ -35,7 +36,7 @@ export const QRCodeModal = ({ isOpen, onClose, roomId }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" tabIndex={-1} className="bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl p-6 text-center relative">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" tabIndex={-1} className="modal-panel-enter bg-slate-900 border border-slate-700 rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl p-6 text-center relative">
         <button
           onClick={onClose}
           aria-label="Đóng mã QR"
@@ -73,8 +74,8 @@ export const QRCodeModal = ({ isOpen, onClose, roomId }) => {
             onClick={handleCopy}
             className="flex items-center justify-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2.5 px-3 rounded-xl border border-slate-700 transition"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-            <span>{copied ? "Đã chép link" : "Chép link mời"}</span>
+            {copyStatus === "success" ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+            <span>{copyStatus === "success" ? "Đã chép link" : copyStatus === "error" ? "Chép lại link" : "Chép link mời"}</span>
           </button>
 
           <button
@@ -85,6 +86,11 @@ export const QRCodeModal = ({ isOpen, onClose, roomId }) => {
             <span>Chia sẻ</span>
           </button>
         </div>
+        {copyStatus === "error" && (
+          <p role="status" className="mt-3 text-[11px] text-amber-200">
+            Trình duyệt không cho chép link. Hãy quét mã QR hoặc dùng nút Chia sẻ.
+          </p>
+        )}
       </div>
     </div>
   );

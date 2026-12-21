@@ -48,14 +48,15 @@ const SortableQueueItem = ({
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
-    zIndex: isDragging ? 50 : 1
+    zIndex: isDragging ? 50 : 1,
+    animationDelay: `${Math.min(index, 8) * 45}ms`
   };
 
   return (
     <div
       ref={setNodeRef}
       style={style}
-      className={`flex items-center gap-2 md:gap-2 p-1.5 md:p-2.5 rounded-xl border transition ${
+      className={`queue-song-enter flex items-center gap-2 md:gap-2 p-1.5 md:p-2.5 rounded-xl border transition ${
         isDragging
           ? "bg-slate-800 border-emerald-400 shadow-xl"
           : "bg-slate-950/70 border-slate-800/80 hover:border-slate-700"
@@ -183,7 +184,7 @@ export const QueueList = ({
   }, [isLimitOpen]);
 
   return (
-    <div className="ambient-card relative z-10 flex h-full min-h-0 flex-col rounded-2xl p-2.5 shadow-xl md:rounded-3xl md:p-4">
+    <div className="ambient-card queue-list-enter relative z-10 flex h-full min-h-0 flex-col rounded-2xl p-2.5 shadow-xl md:rounded-3xl md:p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <ListMusic className="h-5 w-5 flex-shrink-0 text-emerald-300" />

@@ -91,6 +91,71 @@
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
 }
 
+.lobby-hero,
+.lobby-license,
+.lobby-card,
+.lobby-feature,
+.queue-list-enter {
+  animation: rise-in 420ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.lobby-hero > * { animation: lobby-piece-enter 460ms cubic-bezier(.18,.72,.22,1) both; }
+.lobby-hero > :nth-child(1) { animation-delay: 40ms; }
+.lobby-hero > :nth-child(2) { animation-delay: 110ms; }
+.lobby-hero > :nth-child(3) { animation-delay: 180ms; }
+.lobby-hero > :nth-child(4) { animation-delay: 250ms; }
+.lobby-license { animation-delay: 280ms; }
+.lobby-card { transition: transform 220ms ease, border-color 180ms ease, box-shadow 220ms ease; }
+.lobby-card:nth-child(1) { animation-delay: 360ms; }
+.lobby-card:nth-child(2) { animation-delay: 450ms; }
+.lobby-card > :first-child { animation: lobby-piece-enter 470ms cubic-bezier(.18,.72,.22,1) 430ms both; }
+.lobby-card:nth-child(2) > :first-child { animation-delay: 520ms; }
+.lobby-card > button { animation: lobby-action-enter 420ms cubic-bezier(.18,.72,.22,1) 560ms both; }
+.lobby-card:nth-child(2) > button { animation-delay: 650ms; }
+.lobby-card:hover { transform: translateY(-3px); }
+.lobby-feature:nth-child(1) { --lobby-delay: 600ms; animation-delay: var(--lobby-delay); }
+.lobby-feature:nth-child(2) { --lobby-delay: 680ms; animation-delay: var(--lobby-delay); }
+.lobby-feature:nth-child(3) { --lobby-delay: 760ms; animation-delay: var(--lobby-delay); }
+.lobby-feature > :first-child { animation: feature-icon-pop 460ms cubic-bezier(.18,.72,.22,1) calc(var(--lobby-delay, 600ms) + 80ms) both; }
+.lobby-feature > :last-child { animation: lobby-piece-enter 450ms cubic-bezier(.18,.72,.22,1) calc(var(--lobby-delay, 600ms) + 120ms) both; }
+.lobby-feedback,
+.lobby-panel-enter { animation: lobby-piece-enter 320ms ease-out both; }
+.queue-list-enter { animation-delay: 80ms; }
+.queue-song-enter { animation: queue-song-enter 260ms ease-out both; }
+.modal-panel-enter { animation: modal-panel-enter 240ms cubic-bezier(.2,.75,.25,1) both; }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes queue-song-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-panel-enter {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes lobby-piece-enter {
+  from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+@keyframes lobby-action-enter {
+  from { opacity: 0; transform: translateY(8px) scale(.96); }
+  72% { opacity: 1; transform: translateY(-1px) scale(1.015); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes feature-icon-pop {
+  from { opacity: 0; transform: scale(.7) rotate(-8deg); }
+  72% { opacity: 1; transform: scale(1.08) rotate(2deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
 button:not(:disabled), [role="button"], a { cursor: pointer; }
 
 .media-seek {

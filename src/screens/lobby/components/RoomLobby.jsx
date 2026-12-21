@@ -380,7 +380,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
       </div>
 
       {user && !user.isAnonymous && (
-        <section className="ambient-card mx-auto mb-4 w-full max-w-5xl rounded-2xl px-3 py-2.5 sm:px-4">
+        <section className="ambient-card lobby-license mx-auto mb-4 w-full max-w-5xl rounded-2xl px-3 py-2.5 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2 text-xs">
               <span className={`h-2 w-2 flex-shrink-0 rounded-full ${activeLicense ? "bg-emerald-400" : licenseLoading ? "animate-pulse bg-amber-300" : "bg-amber-300"}`} />
@@ -412,7 +412,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
             </div>
           </div>
           {showLicensePanel && !licenseLoading && !activeLicense && (
-            <div className="mt-3 border-t border-white/10 pt-3">
+            <div className="lobby-panel-enter mt-3 border-t border-white/10 pt-3">
               <p className="text-xs text-slate-400">
                 Muốn mua license key? Liên hệ Zalo{" "}
                 <a href="https://zalo.me/0383184941" target="_blank" rel="noreferrer" className="font-semibold text-sky-300 underline decoration-sky-300/40 underline-offset-2 transition hover:text-sky-200">
@@ -430,7 +430,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
                 </button>
               </div>
               {showLicensePrices && (
-                <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
+                <div className="lobby-panel-enter mt-3 overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
                   <div className="grid grid-cols-3 gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
                     <span>Thời hạn</span><span className="text-right">Giá gói</span><span className="text-right">Mỗi tháng</span>
                   </div>
@@ -462,14 +462,14 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
               </form>
             </div>
           )}
-          {licenseFeedback && <p className={`mt-2 text-xs ${licenseFeedback.type === "success" ? "text-emerald-300" : "text-rose-300"}`}>{licenseFeedback.message}</p>}
+          {licenseFeedback && <p className={`lobby-feedback mt-2 text-xs ${licenseFeedback.type === "success" ? "text-emerald-300" : "text-rose-300"}`}>{licenseFeedback.message}</p>}
         </section>
       )}
 
       <LicenseAdminPanel open={isLicenseAdminOpen} onClose={() => setIsLicenseAdminOpen(false)} />
 
       {error && (
-        <div className="mx-auto mb-4 max-w-md rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-center text-xs text-rose-300">
+        <div className="lobby-feedback mx-auto mb-4 max-w-md rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-center text-xs text-rose-300">
           {error}
         </div>
       )}
@@ -617,15 +617,15 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
 
       {/* Feature highlights */}
       <div className="mx-auto mt-6 grid w-full max-w-5xl grid-cols-1 gap-4 text-center sm:grid-cols-3 sm:gap-6">
-        <div className="flex items-start gap-3 text-left sm:justify-center">
+        <div className="lobby-feature flex items-start gap-3 text-left sm:justify-center">
           <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-300 ring-1 ring-emerald-300/15"><Radio className="h-4 w-4" /></div>
           <div><div className="mb-1 text-sm font-bold text-slate-200">Video khớp trên mọi thiết bị</div><p className="text-xs text-slate-400">Mọi người cùng xem video ở gần như một thời điểm.</p></div>
         </div>
-        <div className="flex items-start gap-3 text-left sm:justify-center">
+        <div className="lobby-feature flex items-start gap-3 text-left sm:justify-center">
           <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-300/15"><Music className="h-4 w-4" /></div>
           <div><div className="mb-1 text-sm font-bold text-slate-200">Âm thanh dễ điều chỉnh</div><p className="text-xs text-slate-400">Mỗi người có thể tự bật hoặc tắt tiếng trên điện thoại.</p></div>
         </div>
-        <div className="flex items-start gap-3 text-left sm:justify-center">
+        <div className="lobby-feature flex items-start gap-3 text-left sm:justify-center">
           <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-indigo-500/15 text-indigo-200 ring-1 ring-indigo-300/15"><HelpCircle className="h-4 w-4" /></div>
           <div><div className="mb-1 text-sm font-bold text-slate-200">Giữ màn hình luôn sáng</div><p className="text-xs text-slate-400">Màn hình điện thoại hạn chế tự tắt khi bạn đang hát.</p></div>
         </div>

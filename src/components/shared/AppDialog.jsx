@@ -26,7 +26,7 @@ export const AppDialog = ({
         aria-labelledby="app-dialog-title"
         aria-describedby="app-dialog-message"
         tabIndex={-1}
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:p-6"
+        className="modal-panel-enter w-full max-w-md overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl sm:p-6"
       >
         <div className="flex items-start gap-3">
           <div className={`mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border ${isDanger ? "border-rose-500/30 bg-rose-500/10 text-rose-400" : "border-amber-500/30 bg-amber-500/10 text-amber-400"}`}>

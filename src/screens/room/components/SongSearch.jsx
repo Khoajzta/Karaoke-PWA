@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { extractYouTubeId, fetchYouTubeOEmbed, searchYouTubeAPI } from "../../../utils/youtube";
 import { useAuth } from "../../../context/AuthContext";
-import { useLocalFavorites } from "../../../hooks/useLocalFavorites";
+import { useFavorites } from "../../../hooks/useFavorites";
 
 const POPULAR_KARAOKE_SEARCHES = [
   "Như ngày hôm qua karaoke",
@@ -87,8 +87,8 @@ export const SongSearch = ({
   const { user } = useAuth();
   const queueLimitReached = queueSlotsUsed >= queueLimit;
   const queueLimitMessage = `Đã đủ ${queueLimit} bài đang chờ (${queueSlotsUsed}/${queueLimit}). Hãy đợi một bài được phát hoặc nhờ host tăng giới hạn.`;
-  const karaokeFavorites = useLocalFavorites(user?.uid);
-  const nonKaraokeFavorites = useLocalFavorites(user?.uid, "non-karaoke");
+  const karaokeFavorites = useFavorites(user?.uid);
+  const nonKaraokeFavorites = useFavorites(user?.uid, "non-karaoke");
   const [activeTab, setActiveTab] = useState("search"); // 'search' | 'url' | 'favorites'
   const [favoritePulse, setFavoritePulse] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");

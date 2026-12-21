@@ -23,6 +23,7 @@ import {
   serverTimestamp,
   onDisconnect 
 } from "firebase/database";
+import { getFirestore } from "firebase/firestore";
 
 // Firebase web configuration is fixed at build time; it is not editable from the UI.
 const config = {
@@ -43,6 +44,7 @@ export const isFirebaseConfigured = Boolean(
 let app = null;
 let auth = null;
 let rtdb = null;
+let firestore = null;
 let googleProvider = null;
 
 if (isFirebaseConfigured) {
@@ -50,6 +52,7 @@ if (isFirebaseConfigured) {
     app = getApps().length === 0 ? initializeApp(config) : getApp();
     auth = getAuth(app);
     rtdb = getDatabase(app);
+    firestore = getFirestore(app);
     googleProvider = new GoogleAuthProvider();
     googleProvider.setCustomParameters({ prompt: 'select_account' });
   } catch (error) {
@@ -84,6 +87,7 @@ export {
   app,
   auth,
   rtdb,
+  firestore,
   googleProvider,
   signInWithPopup,
   signInAnonymously,

@@ -56,7 +56,8 @@ VITE_YOUTUBE_API_KEY=AIzaSy...
 Rules đã được giới hạn theo vai trò trong `database.rules.json` và được tham chiếu từ `firebase.json`. Chọn đúng Firebase project bằng Firebase CLI, sau đó triển khai Rules:
 
 ```bash
-firebase deploy --only database,hosting
+firebase deploy --only database,firestore,hosting
+# Firestore favorites use firestore.rules; enable Cloud Firestore in Firebase Console first.
 ```
 
 Phòng chỉ cho tài khoản đã xác thực đọc; host/co-host điều khiển playback và hàng chờ; member chỉ cập nhật presence của chính họ, bài do họ thêm và yêu cầu chuyển bài khi video hiện tại kết thúc. Rules giới hạn yêu cầu vào bài có trong hàng chờ của video hiện tại, còn transaction playback đảm bảo chỉ một thiết bị thắng. Không thay Rules bằng quyền ghi chung `auth != null` ở nhánh `rooms`.
@@ -94,7 +95,7 @@ Mỗi tham số là `số_tháng:số_key`. Công cụ lưu `license-keys-*.json
 Người dùng đăng nhập Google, nhập key tại sảnh và chọn **Kích hoạt key**. Firebase Rules giới hạn việc nhận key vào đúng một tài khoản và chỉ cho tạo phòng nếu license của tài khoản đó còn hạn. Sau khi cập nhật Rules, triển khai bằng:
 
 ```bash
-firebase deploy --only database,hosting
+firebase deploy --only database,firestore,hosting
 ```
 
 ### 6. Build Production

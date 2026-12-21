@@ -96,62 +96,62 @@
 .lobby-card,
 .lobby-feature,
 .queue-list-enter {
-  animation: rise-in 420ms cubic-bezier(.2,.75,.25,1) both;
+  animation: rise-in 560ms cubic-bezier(.22,1,.36,1) both;
 }
 
-.lobby-hero > * { animation: lobby-piece-enter 460ms cubic-bezier(.18,.72,.22,1) both; }
-.lobby-hero > :nth-child(1) { animation-delay: 40ms; }
-.lobby-hero > :nth-child(2) { animation-delay: 110ms; }
-.lobby-hero > :nth-child(3) { animation-delay: 180ms; }
-.lobby-hero > :nth-child(4) { animation-delay: 250ms; }
+.lobby-hero > * { animation: lobby-piece-enter 560ms cubic-bezier(.22,1,.36,1) both; }
+.lobby-hero > :nth-child(1) { animation-delay: 50ms; }
+.lobby-hero > :nth-child(2) { animation-delay: 130ms; }
+.lobby-hero > :nth-child(3) { animation-delay: 210ms; }
+.lobby-hero > :nth-child(4) { animation-delay: 290ms; }
 .lobby-license { animation-delay: 280ms; }
-.lobby-card { transition: transform 220ms ease, border-color 180ms ease, box-shadow 220ms ease; }
-.lobby-card:nth-child(1) { animation-delay: 360ms; }
-.lobby-card:nth-child(2) { animation-delay: 450ms; }
-.lobby-card > :first-child { animation: lobby-piece-enter 470ms cubic-bezier(.18,.72,.22,1) 430ms both; }
-.lobby-card:nth-child(2) > :first-child { animation-delay: 520ms; }
-.lobby-card > button { animation: lobby-action-enter 420ms cubic-bezier(.18,.72,.22,1) 560ms both; }
-.lobby-card:nth-child(2) > button { animation-delay: 650ms; }
+.lobby-card { transition: transform 280ms cubic-bezier(.22,1,.36,1), border-color 220ms ease, box-shadow 280ms cubic-bezier(.22,1,.36,1); }
+.lobby-card:nth-child(1) { animation-delay: 320ms; }
+.lobby-card:nth-child(2) { animation-delay: 410ms; }
+.lobby-card > :first-child { animation: lobby-piece-enter 560ms cubic-bezier(.22,1,.36,1) 380ms both; }
+.lobby-card:nth-child(2) > :first-child { animation-delay: 470ms; }
+.lobby-card > button { animation: lobby-action-enter 540ms cubic-bezier(.22,1,.36,1) 500ms both; }
+.lobby-card:nth-child(2) > button { animation-delay: 590ms; }
 .lobby-card:hover { transform: translateY(-3px); }
-.lobby-feature:nth-child(1) { --lobby-delay: 600ms; animation-delay: var(--lobby-delay); }
-.lobby-feature:nth-child(2) { --lobby-delay: 680ms; animation-delay: var(--lobby-delay); }
-.lobby-feature:nth-child(3) { --lobby-delay: 760ms; animation-delay: var(--lobby-delay); }
-.lobby-feature > :first-child { animation: feature-icon-pop 460ms cubic-bezier(.18,.72,.22,1) calc(var(--lobby-delay, 600ms) + 80ms) both; }
-.lobby-feature > :last-child { animation: lobby-piece-enter 450ms cubic-bezier(.18,.72,.22,1) calc(var(--lobby-delay, 600ms) + 120ms) both; }
+.lobby-feature:nth-child(1) { --lobby-delay: 560ms; animation-delay: var(--lobby-delay); }
+.lobby-feature:nth-child(2) { --lobby-delay: 630ms; animation-delay: var(--lobby-delay); }
+.lobby-feature:nth-child(3) { --lobby-delay: 700ms; animation-delay: var(--lobby-delay); }
+.lobby-feature > :first-child { animation: feature-icon-pop 560ms cubic-bezier(.22,1,.36,1) calc(var(--lobby-delay, 560ms) + 70ms) both; }
+.lobby-feature > :last-child { animation: lobby-piece-enter 540ms cubic-bezier(.22,1,.36,1) calc(var(--lobby-delay, 560ms) + 100ms) both; }
 .lobby-feedback,
-.lobby-panel-enter { animation: lobby-piece-enter 320ms ease-out both; }
+.lobby-panel-enter { animation: lobby-piece-enter 420ms cubic-bezier(.22,1,.36,1) both; }
 .queue-list-enter { animation-delay: 80ms; }
-.queue-song-enter { animation: queue-song-enter 260ms ease-out both; }
-.modal-panel-enter { animation: modal-panel-enter 240ms cubic-bezier(.2,.75,.25,1) both; }
+.queue-song-enter { animation: queue-song-enter 420ms cubic-bezier(.22,1,.36,1) both; }
+.modal-panel-enter { animation: modal-panel-enter 340ms cubic-bezier(.22,1,.36,1) both; }
 
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(10px); }
+  from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes queue-song-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; filter: blur(5px); }
+  to { opacity: 1; filter: blur(0); }
 }
 
 @keyframes modal-panel-enter {
-  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes lobby-piece-enter {
-  from { opacity: 0; transform: translateY(12px) scale(.985); filter: blur(4px); }
+  from { opacity: 0; transform: translateY(18px) scale(.965); filter: blur(6px); }
   to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
 @keyframes lobby-action-enter {
-  from { opacity: 0; transform: translateY(8px) scale(.96); }
-  72% { opacity: 1; transform: translateY(-1px) scale(1.015); }
+  from { opacity: 0; transform: translateY(14px) scale(.94); }
+  72% { opacity: 1; transform: translateY(-2px) scale(1.025); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes feature-icon-pop {
-  from { opacity: 0; transform: scale(.7) rotate(-8deg); }
+  from { opacity: 0; transform: scale(.72) rotate(-7deg); }
   72% { opacity: 1; transform: scale(1.08) rotate(2deg); }
   to { opacity: 1; transform: scale(1) rotate(0); }
 }
@@ -283,12 +283,12 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
 }
 
 @keyframes toastEnter {
-  from { opacity: 0; transform: translateY(0.5rem); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(0.75rem) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .toast-enter {
-  animation: toastEnter 180ms ease-out both;
+  animation: toastEnter 260ms cubic-bezier(.22,1,.36,1) both;
 }
 
 /* Guarantee YouTube iframe fills 100% of container */
@@ -431,10 +431,10 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
 }
 .favorite-toggle-button:active { transform: scale(.9); }
 .favorite-heart { transform-origin: center; }
-.favorite-heart-pop { animation: favorite-heart-pop 420ms cubic-bezier(.2,.8,.2,1) both; }
+.favorite-heart-pop { animation: favorite-heart-pop 520ms cubic-bezier(.22,1,.36,1) both; }
 
-.song-search-tab-content { animation: song-tab-enter 240ms cubic-bezier(.2,.75,.25,1) both; }
-.host-control-deck { animation: host-control-enter 300ms cubic-bezier(.2,.75,.25,1) both; }
+.song-search-tab-content { animation: song-tab-enter 340ms cubic-bezier(.22,1,.36,1) both; }
+.host-control-deck { animation: host-control-enter 420ms cubic-bezier(.22,1,.36,1) both; }
 .host-control-main-action:not(:disabled):hover { transform: translateY(-1px); }
 
 @keyframes favorite-heart-pop {
@@ -445,12 +445,12 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
 }
 
 @keyframes song-tab-enter {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(10px); filter: blur(3px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes host-control-enter {
-  from { opacity: 0; transform: translateY(7px); }
+  from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
 }
 

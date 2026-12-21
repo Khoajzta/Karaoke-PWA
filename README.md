@@ -75,7 +75,7 @@ npm run dev
 
 ## License key tạo phòng
 
-Tạo phòng yêu cầu đăng nhập Google và có một license còn hạn. Người tham gia vẫn có thể vào phòng mà không cần license. Mỗi license key chỉ kích hoạt được một lần và có gói 1, 3, 6 hoặc 12 tháng (mỗi tháng tính 30 ngày) kể từ lúc kích hoạt. Một tài khoản chỉ kích hoạt key mới sau khi license hiện tại hết hạn.
+Tạo phòng yêu cầu đăng nhập Google và có một license còn hạn. Người tham gia vẫn có thể vào phòng mà không cần license. Mỗi license key chỉ kích hoạt được một lần và có gói 1, 3, 6 hoặc 12 tháng theo tháng lịch UTC kể từ lúc kích hoạt. Ngày kích hoạt được giữ nguyên nếu tháng đích có ngày đó; nếu không, hạn được chốt vào ngày cuối tháng đích (ví dụ 31/01 → 28/02 hoặc 29/02). Một tài khoản chỉ kích hoạt key mới sau khi license hiện tại hết hạn.
 
 ### Phát hành key
 

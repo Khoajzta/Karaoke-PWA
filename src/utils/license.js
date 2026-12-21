@@ -7,10 +7,34 @@ export const isValidLicenseDuration = (license) => {
     (Number(license?.months) === 0 && Number(license?.durationDays) === 1);
 };
 
-export const addLicenseDuration = (timestamp, license) =>
-  timestamp + (Number(license?.durationDays) === 1
-    ? DAY_MS
-    : Number(license?.months) * 30 * DAY_MS);
+export const addLicenseMonths = (timestamp, months) => {
+  const startedAt = Number(timestamp);
+  const monthCount = Number(months);
+  const date = new Date(startedAt);
+  if (!Number.isFinite(startedAt) || !Number.isInteger(monthCount) || Number.isNaN(date.getTime())) {
+    return Number.NaN;
+  }
+
+  const startDay = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + monthCount);
+
+  const finalDayOfTargetMonth = new Date(Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth() + 1,
+    0
+  )).getUTCDate();
+
+  date.setUTCDate(Math.min(startDay, finalDayOfTargetMonth));
+  return date.getTime();
+};
+
+export const addLicenseDuration = (timestamp, license) => {
+  const startedAt = Number(timestamp);
+  return Number(license?.durationDays) === 1
+    ? startedAt + DAY_MS
+    : addLicenseMonths(startedAt, Number(license?.months));
+};
 
 export const getLicenseDurationLabel = (license) =>
   Number(license?.durationDays) === 1 ? "1 ngày dùng thử" : `${license?.months} tháng`;
@@ -27,8 +51,6 @@ export const hashLicenseKey = async (value) => {
   const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 };
-
-export const addLicenseMonths = (timestamp, months) => timestamp + months * 30 * DAY_MS;
 
 export const getActiveLicense = (licenses, now = Date.now()) =>
   (licenses || [])

@@ -1204,7 +1204,7 @@ export const KaraokePlayer = ({
                 disabled={!playerReady}
                 aria-label="Đồng bộ thiết bị này"
                 title="Căn video trên thiết bị này theo thiết bị phát nhanh nhất"
-                className="flex h-9 w-full min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-2 text-[10px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-1.5 sm:px-3 sm:text-xs"
+                className="flex min-h-11 w-full min-w-0 items-center justify-center gap-1 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-2 text-[10px] font-semibold text-emerald-200 transition hover:bg-emerald-500/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:gap-1.5 sm:px-3 sm:text-xs"
               >
                 <RotateCw className="h-3.5 w-3.5 flex-shrink-0 text-emerald-400 sm:h-4 sm:w-4" />
                 <span className="whitespace-nowrap">Đồng bộ</span>

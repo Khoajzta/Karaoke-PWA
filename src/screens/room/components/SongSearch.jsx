@@ -17,7 +17,13 @@ import {
   Undo2,
   Music
 } from "lucide-react";
-import { extractYouTubeId, fetchYouTubeOEmbed, searchYouTubeAPI } from "../../../utils/youtube";
+import {
+  extractYouTubeId,
+  fetchYouTubeOEmbed,
+  isKaraokeSearchResult,
+  normalizeSearchQuery,
+  searchYouTubeAPI
+} from "../../../utils/youtube";
 import { useAuth } from "../../../context/AuthContext";
 import { useFavorites } from "../../../hooks/useFavorites";
 
@@ -28,11 +34,6 @@ const POPULAR_KARAOKE_SEARCHES = [
   "Người lạ ơi karaoke",
   "Nhạc bolero karaoke dễ hát"
 ];
-
-const isKaraokeSong = (song) => {
-  const title = song?.title || "";
-  return !/^Karaoke Video \(/i.test(title) && /\bkaraoke\b/i.test(title);
-};
 
 const fetchYouTubeSuggestions = (query, signal) => new Promise((resolve, reject) => {
   const callbackName = `karaokeSuggestions_${Date.now()}_${Math.random().toString(36).slice(2)}`;
@@ -138,7 +139,7 @@ export const SongSearch = ({
   }, []);
 
   useEffect(() => {
-    const query = searchQuery.trim();
+    const query = normalizeSearchQuery(searchQuery, !isHost || includeKaraokeKeyword).trim();
     if (suggestionsDismissed || query.length < 2 || extractYouTubeId(query)) {
       setQuerySuggestions([]);
       setIsLoadingSuggestions(false);
@@ -195,7 +196,7 @@ export const SongSearch = ({
       }
     }, 250);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [searchQuery, suggestionsDismissed]);
+  }, [includeKaraokeKeyword, isHost, searchQuery, suggestionsDismissed]);
 
   const toggleVoiceSearch = () => {
     if (isListening) {
@@ -306,24 +307,42 @@ export const SongSearch = ({
     speechRecognitionRef.current?.stop();
   }, []);
 
+  const handleSearchModeChange = (nextMode) => {
+    if (nextMode === includeKaraokeKeyword) return;
+    searchRequestIdRef.current += 1;
+    setIsSearching(false);
+    setIncludeKaraokeKeyword(nextMode);
+    setSearchQuery((current) => normalizeSearchQuery(current, nextMode));
+    setSearchResults([]);
+    setSearchError("");
+    setQuerySuggestions([]);
+    setSuggestionError("");
+    setSuggestionsDismissed(false);
+  };
+
   // Search or detect pasted URL in search bar
   const handleSearch = async (e, queryOverride) => {
     if (e) e.preventDefault();
-    const query = (queryOverride ?? searchQuery).trim();
+    const rawQuery = (queryOverride ?? searchQuery).trim();
+    if (!rawQuery) return;
+    const detectedId = extractYouTubeId(rawQuery);
+    const query = detectedId
+      ? rawQuery
+      : normalizeSearchQuery(rawQuery, !isHost || includeKaraokeKeyword);
     if (!query) return;
+    if (query !== searchQuery) setSearchQuery(query);
     const requestId = ++searchRequestIdRef.current;
     setSuggestionsDismissed(true);
     setQuerySuggestions([]);
 
     // Check if query is actually a YouTube link!
-    const detectedId = extractYouTubeId(query);
     if (detectedId) {
       try {
         setIsSearching(true);
         setSearchError("");
         const info = await fetchYouTubeOEmbed(detectedId);
         if (requestId === searchRequestIdRef.current) {
-          if (!isHost && !isKaraokeSong(info)) {
+          if (!isHost && !isKaraokeSearchResult(info)) {
             setSearchResults([]);
             setSearchError("Khách chỉ có thể tìm video Karaoke. Hãy tìm theo tên bài hát kèm từ Karaoke.");
           } else {
@@ -346,7 +365,7 @@ export const SongSearch = ({
       setIsSearching(true);
       setSearchError("");
       const results = await searchYouTubeAPI(query, apiKey, isHost ? includeKaraokeKeyword : true);
-      const visibleResults = isHost ? results : results.filter(isKaraokeSong);
+      const visibleResults = isHost ? results : results.filter(isKaraokeSearchResult);
       if (requestId === searchRequestIdRef.current) setSearchResults(visibleResults);
       if (requestId === searchRequestIdRef.current && visibleResults.length === 0) {
         setSearchError(isHost
@@ -383,7 +402,7 @@ export const SongSearch = ({
       setUrlError("");
       const info = await fetchYouTubeOEmbed(videoId);
       if (requestId !== urlRequestIdRef.current) return;
-      if (!isHost && !isKaraokeSong(info)) {
+      if (!isHost && !isKaraokeSearchResult(info)) {
         setUrlPreview(null);
         setUrlError("Khách chỉ có thể dùng link video Karaoke. Hãy tìm theo tên bài hát kèm từ Karaoke.");
         return;
@@ -612,7 +631,7 @@ export const SongSearch = ({
                   searchRequestIdRef.current += 1;
                   setIsSearching(false);
                   setSuggestionsDismissed(false);
-                  setSearchQuery(e.target.value);
+                  setSearchQuery(normalizeSearchQuery(e.target.value, !isHost || includeKaraokeKeyword, true));
                   setSearchResults([]);
                   setSearchError("");
                 }}
@@ -645,7 +664,7 @@ export const SongSearch = ({
             <button
               type="button"
               aria-pressed={includeKaraokeKeyword}
-              onClick={() => setIncludeKaraokeKeyword(true)}
+              onClick={() => handleSearchModeChange(true)}
               className={`min-h-11 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
             >
               Karaoke
@@ -653,7 +672,7 @@ export const SongSearch = ({
             <button
               type="button"
               aria-pressed={!includeKaraokeKeyword}
-              onClick={() => setIncludeKaraokeKeyword(false)}
+              onClick={() => handleSearchModeChange(false)}
               className={`min-h-11 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${!includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
             >
               Không karaoke
@@ -698,7 +717,39 @@ export const SongSearch = ({
           )}
 
           {/* Results List */}
-          <div className="flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pr-0.5 md:pr-1 min-h-0">
+          <div aria-busy={isSearching} className="flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pr-0.5 md:pr-1 min-h-0">
+            {isSearching && (
+              <div
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className="rounded-xl border border-emerald-400/20 bg-emerald-500/[0.06] p-3"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="relative flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-400/10 text-emerald-300">
+                    <span className="absolute inset-0 rounded-lg bg-emerald-400/10 animate-ping" aria-hidden="true" />
+                    <Loader2 className="relative h-4 w-4 animate-spin" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-emerald-100">Đang tìm bài hát...</p>
+                    <p className="mt-0.5 truncate text-[10px] text-slate-400">Ứng dụng đang tải kết quả, vui lòng chờ một chút.</p>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-2 animate-pulse" aria-hidden="true">
+                  {[0, 1, 2].map((index) => (
+                    <div key={index} className="flex items-center gap-2 rounded-lg border border-white/5 bg-slate-950/40 p-2">
+                      <div className="h-11 w-16 flex-shrink-0 rounded-lg bg-slate-800" />
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="h-2.5 w-4/5 rounded-full bg-slate-700" />
+                        <div className="h-2 w-2/5 rounded-full bg-slate-800" />
+                      </div>
+                      <div className="h-8 w-8 flex-shrink-0 rounded-lg bg-slate-800" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {!searchQuery.trim() && searchResults.length === 0 && !isSearching && (
               <div className="space-y-2 pb-2">
                 <div className="flex items-center gap-2 px-1 pb-1">
@@ -734,7 +785,7 @@ export const SongSearch = ({
               </div>
             )}
 
-            {searchResults.map((item) => {
+            {!isSearching && searchResults.map((item) => {
               const isJustAdded = addedId === item.videoId;
               const isCurrentlyPlaying = playback?.videoId === item.videoId && playback?.state === "playing";
               return (

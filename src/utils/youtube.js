@@ -33,6 +33,34 @@ const isValidSearchResults = (results) => Array.isArray(results) && results.leng
   (item) => typeof item?.videoId === "string" && typeof item?.title === "string" && typeof item?.thumbnail === "string"
 );
 
+export const normalizeSearchQuery = (query, includeKaraokeKeyword = true, preserveTrailingSpace = false) => {
+  const rawQuery = String(query || "");
+  const hadTrailingSpace = preserveTrailingSpace && /\s$/u.test(rawQuery);
+  const queryWords = rawQuery.trim().split(/\s+/u).filter(Boolean);
+  const words = queryWords.filter((word) => (
+    word.replace(/^[^\p{L}\p{N}_]+|[^\p{L}\p{N}_]+$/gu, "").toLocaleLowerCase("vi") !== "karaoke"
+  ));
+  const hadKaraokeKeyword = words.length !== queryWords.length;
+  const normalizedQuery = words.join(" ");
+  const normalizedWithKeyword = includeKaraokeKeyword && hadKaraokeKeyword
+    ? `${normalizedQuery} karaoke`.trim()
+    : normalizedQuery;
+  return hadTrailingSpace && normalizedWithKeyword
+    ? `${normalizedWithKeyword} `
+    : normalizedWithKeyword;
+};
+
+export const isKaraokeSearchResult = (song) => {
+  const title = song?.title || "";
+  return !/^Karaoke Video \(/i.test(title) && /(^|[^\p{L}\p{N}_])karaoke([^\p{L}\p{N}_]|$)/iu.test(title);
+};
+
+const getYouTubeSearchQuery = (query, includeKaraokeKeyword) => {
+  const normalizedQuery = normalizeSearchQuery(query, includeKaraokeKeyword);
+  if (!includeKaraokeKeyword || /(^|\s)karaoke(?:\s|$)/iu.test(normalizedQuery)) return normalizedQuery;
+  return `${normalizedQuery} karaoke`.trim();
+};
+
 const removeExpiredSearchCacheEntries = async (now) => {
   if (!rtdb) return;
   const expiredEntriesQuery = query(
@@ -161,12 +189,10 @@ export const fetchYouTubeOEmbed = async (videoId) => {
 
 // Search YouTube Data API v3, optionally appending 'karaoke' to the query.
 export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = true) => {
-  const trimmedQuery = query.trim();
-  const fullQuery = !includeKaraokeKeyword || trimmedQuery.toLowerCase().includes("karaoke")
-    ? trimmedQuery 
-    : `${trimmedQuery} karaoke`;
+  const fullQuery = getYouTubeSearchQuery(query, includeKaraokeKeyword);
 
   const cacheQuery = fullQuery.trim().toLocaleLowerCase("vi");
+  const shouldSaveToFirestore = Boolean(firestore && includeKaraokeKeyword);
   const now = getServerTime();
   let firestoreCacheRef = null;
   let cacheRef = null;
@@ -174,13 +200,25 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
   try {
     const cacheKey = await getSearchCacheKey(cacheQuery);
 
-    if (firestore) {
+    if (shouldSaveToFirestore) {
       firestoreCacheRef = firestoreDoc(firestore, "searchCache", cacheKey);
       try {
         const firestoreSnapshot = await getDoc(firestoreCacheRef);
         const cachedEntry = firestoreSnapshot.data();
         if (firestoreSnapshot.exists() && cachedEntry?.query === cacheQuery && isValidSearchResults(cachedEntry.results)) {
-          return cachedEntry.results;
+          const karaokeResults = cachedEntry.results.filter(isKaraokeSearchResult);
+          if (karaokeResults.length !== cachedEntry.results.length) {
+            try {
+              await setFirestoreDoc(firestoreCacheRef, {
+                query: cacheQuery,
+                results: karaokeResults,
+                cachedAt: cachedEntry.cachedAt || now
+              });
+            } catch (error) {
+              console.warn("Could not remove non-karaoke results from the permanent search cache:", error);
+            }
+          }
+          if (karaokeResults.length > 0) return karaokeResults;
         }
       } catch (error) {
         console.warn("Could not read the permanent YouTube search cache from Firestore:", error);
@@ -200,11 +238,14 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
         if (cachedEntry?.expiresAt > now && isValidSearchResults(cachedEntry.results)) {
           if (firestoreCacheRef) {
             try {
-              await setFirestoreDoc(firestoreCacheRef, {
-                query: cacheQuery,
-                results: cachedEntry.results,
-                cachedAt: cachedEntry.cachedAt || now
-              });
+              const karaokeResults = cachedEntry.results.filter(isKaraokeSearchResult);
+              if (karaokeResults.length > 0) {
+                await setFirestoreDoc(firestoreCacheRef, {
+                  query: cacheQuery,
+                  results: karaokeResults,
+                  cachedAt: cachedEntry.cachedAt || now
+                });
+              }
             } catch (error) {
               console.warn("Could not promote the shared YouTube search cache to Firestore:", error);
             }
@@ -212,7 +253,9 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
           removeExpiredSearchCacheEntries(now).catch((error) => {
             console.warn("Could not clean expired YouTube search cache entries:", error);
           });
-          return cachedEntry.results;
+          return includeKaraokeKeyword
+            ? cachedEntry.results.filter(isKaraokeSearchResult)
+            : cachedEntry.results;
         }
         if (cacheSnapshot.exists()) await remove(cacheRef);
       }
@@ -248,11 +291,12 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
     channelTitle: item.snippet.channelTitle
   }));
 
-  if (firestoreCacheRef) {
+  const karaokeResults = results.filter(isKaraokeSearchResult);
+  if (firestoreCacheRef && karaokeResults.length > 0) {
     try {
       await setFirestoreDoc(firestoreCacheRef, {
         query: cacheQuery,
-        results,
+        results: karaokeResults,
         cachedAt: now
       });
     } catch (error) {
@@ -273,5 +317,5 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
     }
   }
 
-  return results;
+  return includeKaraokeKeyword ? karaokeResults : results;
 };

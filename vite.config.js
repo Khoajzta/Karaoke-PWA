@@ -10,7 +10,10 @@ export default defineConfig({
           const moduleId = id.replaceAll("\\", "/");
           if (!moduleId.includes("/node_modules/")) return;
 
-          if (moduleId.includes("/firebase/") || moduleId.includes("/@firebase/")) return "firebase-vendor";
+          if (/\/(?:@firebase|firebase)\/auth(?:-compat|-interop-types|-types)?\//.test(moduleId)) return "firebase-auth";
+          if (/\/(?:@firebase|firebase)\/database(?:-compat|-types)?\//.test(moduleId)) return "firebase-database";
+          if (/\/(?:@firebase|firebase)\/firestore(?:-compat|-types)?\//.test(moduleId)) return "firebase-firestore";
+          if (moduleId.includes("/firebase/") || moduleId.includes("/@firebase/")) return "firebase-core";
           if (
             moduleId.includes("/react/") ||
             moduleId.includes("/react-dom/") ||

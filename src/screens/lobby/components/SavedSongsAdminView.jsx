@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, getDocs, limit, orderBy, query, startAfter } from "firebase/firestore";
 import { Database, ExternalLink, Loader2, Music2, RefreshCw, Search } from "lucide-react";
 import { firestore } from "../../../firebase";
+import { isKaraokeSearchResult } from "../../../utils/youtube";
 
 const PAGE_SIZE = 50;
 
@@ -60,7 +61,7 @@ export const SavedSongsAdminView = () => {
     entries.forEach((entry) => {
       if (!Array.isArray(entry.results)) return;
       entry.results.forEach((song) => {
-        if (!song?.videoId || !song?.title) return;
+        if (!song?.videoId || !song?.title || !isKaraokeSearchResult(song)) return;
         const existing = byVideoId.get(song.videoId);
         const entryQuery = String(entry.query || "");
         if (existing) {

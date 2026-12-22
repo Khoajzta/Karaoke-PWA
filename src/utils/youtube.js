@@ -1,6 +1,8 @@
 import { endAt, limitToFirst, orderByChild, query } from "firebase/database";
 import { doc as firestoreDoc, getDoc, setDoc as setFirestoreDoc } from "firebase/firestore";
-import { auth, firestore, get, getServerTime, ref, remove, rtdb, runTransaction, set } from "../firebase";
+import { auth } from "../firebase/auth";
+import { get, getServerTime, ref, remove, rtdb, runTransaction, set } from "../firebase/database";
+import { firestore } from "../firebase/firestore";
 
 const SEARCH_CACHE_TTL_MS = 48 * 60 * 60 * 1000;
 const MAX_EXPIRED_CACHE_ENTRIES_TO_REMOVE = 100;

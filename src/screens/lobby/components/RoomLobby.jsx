@@ -12,11 +12,11 @@ import {
   QrCode
 } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
-import { rtdb, ref, get, runTransaction, getServerTime } from "../../../firebase";
+import { rtdb, ref, get, runTransaction, getServerTime } from "../../../firebase/database";
 import { useLicense } from "../../../context/LicenseContext";
 import { LicenseAdminPanel } from "./LicenseAdminPanel";
-import { QRScannerModal } from "../../../components/shared/QRScannerModal";
-import { GuestNameDialog } from "../../../components/shared/GuestNameDialog";
+import { QRScannerModal } from "./QRScannerModal";
+import { GuestNameDialog } from "./GuestNameDialog";
 import { getRoomCodeFromQR, getRoomOwnerName, isGuestUser, shouldPromptForGuestName } from "../../../utils/roomJoin";
 import { getLicenseDurationLabel } from "../../../utils/license";
 

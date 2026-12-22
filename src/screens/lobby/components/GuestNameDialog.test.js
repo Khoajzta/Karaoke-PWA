@@ -9,14 +9,14 @@ let vite;
 let GuestNameDialog;
 
 before(async () => {
-  const root = fileURLToPath(new URL("../../../", import.meta.url));
+  const root = fileURLToPath(new URL("../../../../", import.meta.url));
   vite = await createServer({
-    configFile: fileURLToPath(new URL("../../../vite.config.js", import.meta.url)),
+    configFile: fileURLToPath(new URL("../../../../vite.config.js", import.meta.url)),
     root,
     server: { middlewareMode: true },
     appType: "custom"
   });
-  ({ GuestNameDialog } = await vite.ssrLoadModule("/src/components/shared/GuestNameDialog.jsx"));
+  ({ GuestNameDialog } = await vite.ssrLoadModule("/src/screens/lobby/components/GuestNameDialog.jsx"));
 });
 
 after(async () => {

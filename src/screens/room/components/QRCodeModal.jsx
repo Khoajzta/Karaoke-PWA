@@ -1,8 +1,8 @@
 import React, { useRef, useState } from "react";
 import { X, Copy, Check, Share2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { useModalAccessibility } from "../../hooks/useModalAccessibility";
-import { copyTextToClipboard } from "../../utils/clipboard";
+import { useModalAccessibility } from "../../../hooks/useModalAccessibility";
+import { copyTextToClipboard } from "../../../utils/clipboard";
 
 export const QRCodeModal = ({ isOpen, onClose, roomId }) => {
   const [copyStatus, setCopyStatus] = useState("idle");

@@ -10,7 +10,7 @@ import {
   set,
   getServerTime,
   onDisconnect 
-} from "./firebase";
+} from "./firebase/database";
 import { useAuth } from "./context/AuthContext";
 import { requestWakeLock, releaseWakeLock } from "./utils/wakeLock";
 import { Navbar } from "./components/shared/Navbar";
@@ -19,7 +19,7 @@ import { KaraokePlayer } from "./screens/room/components/KaraokePlayer";
 import { HostControls } from "./screens/room/components/HostControls";
 import { SongSearch } from "./screens/room/components/SongSearch";
 import { QueueList } from "./screens/room/components/QueueList";
-import { QRCodeModal } from "./components/shared/QRCodeModal";
+import { QRCodeModal } from "./screens/room/components/QRCodeModal";
 import { AuthModal } from "./components/shared/AuthModal";
 import { AppDialog } from "./components/shared/AppDialog";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";

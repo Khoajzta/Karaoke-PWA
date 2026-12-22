@@ -1,16 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { 
-  auth, 
-  googleProvider, 
+import { isFirebaseConfigured } from "../firebase/app";
+import {
+  auth,
+  googleProvider,
   signInWithPopup, 
   signInAnonymously, 
   updateProfile, 
   signOut as fbSignOut, 
   onAuthStateChanged,
   setPersistence,
-  browserLocalPersistence,
-  isFirebaseConfigured
-} from "../firebase";
+  browserLocalPersistence
+} from "../firebase/auth";
 
 const AuthContext = createContext(null);
 

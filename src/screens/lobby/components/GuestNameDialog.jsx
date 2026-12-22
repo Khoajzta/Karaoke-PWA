@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { ArrowRight, LoaderCircle, Music2, X } from "lucide-react";
-import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import { useModalAccessibility } from "../../../hooks/useModalAccessibility";
 
 export const GuestNameDialog = ({
   isOpen,

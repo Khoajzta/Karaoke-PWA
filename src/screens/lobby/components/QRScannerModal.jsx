@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, Camera, Loader2, X } from "lucide-react";
-import { useModalAccessibility } from "../../hooks/useModalAccessibility";
+import { useModalAccessibility } from "../../../hooks/useModalAccessibility";
 
 export const QRScannerModal = ({ isOpen, onClose, onScan }) => {
   const dialogRef = useRef(null);

@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useLicense } from "../../context/LicenseContext";
-import { onValue, ref, rtdb, subscribeServerTimeOffset } from "../../firebase";
+import { onValue, ref, rtdb, subscribeServerTimeOffset } from "../../firebase/database";
 import { getLicenseDurationLabel } from "../../utils/license";
 
 export const Navbar = ({ 

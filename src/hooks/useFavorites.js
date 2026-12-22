@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from "firebase/firestore";
-import { firestore } from "../firebase";
+import { firestore } from "../firebase/firestore";
 
 const getStorageKey = (userId, listType = "karaoke") => listType === "non-karaoke"
   ? `karaoke_favorites_non_karaoke_${userId}`

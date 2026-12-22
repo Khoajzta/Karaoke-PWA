@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useAuth } from "./AuthContext";
-import { get, getServerTime, onValue, ref, rtdb, runTransaction, set } from "../firebase";
+import { get, getServerTime, onValue, ref, rtdb, runTransaction, set } from "../firebase/database";
 import { addLicenseDuration, getActiveLicense, hashLicenseKey, isValidLicenseDuration } from "../utils/license";
 
 const LicenseContext = createContext(null);

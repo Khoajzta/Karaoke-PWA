@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, getDocs, limit, orderBy, query, startAfter } from "firebase/firestore";
 import { Database, ExternalLink, Loader2, Music2, RefreshCw, Search } from "lucide-react";
-import { firestore } from "../../../firebase";
+import { firestore } from "../../../firebase/firestore";
 import { isKaraokeSearchResult } from "../../../utils/youtube";
 
 const PAGE_SIZE = 50;

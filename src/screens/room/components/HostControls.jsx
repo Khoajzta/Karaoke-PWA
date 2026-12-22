@@ -12,7 +12,7 @@ import {
   Minimize2,
   Smartphone
 } from "lucide-react";
-import { rtdb, ref, update, getServerTime } from "../../../firebase";
+import { rtdb, ref, update, getServerTime } from "../../../firebase/database";
 import { getFastestPlaybackTarget, PLAYBACK_COMMAND_LEAD_MS } from "../../../utils/playbackSync";
 
 const createAdvanceToken = () => `${Date.now()}_${Math.random().toString(36).slice(2)}`;

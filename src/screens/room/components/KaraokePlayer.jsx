@@ -12,7 +12,7 @@ import {
   Mic2,
   VideoOff
 } from "lucide-react";
-import { getServerTime, getServerTimeOffset, rtdb, ref, update } from "../../../firebase";
+import { getServerTime, getServerTimeOffset, rtdb, ref, update } from "../../../firebase/database";
 import { getFastestPlaybackTarget, PLAYBACK_COMMAND_LEAD_MS } from "../../../utils/playbackSync";
 
 const formatPlaybackTime = (seconds) => {

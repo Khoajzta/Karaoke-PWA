@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Check, Clipboard, KeyRound, Loader2, Music2, RotateCcw, ShieldAlert, Trash2, X } from "lucide-react";
 import { useAuth } from "../../../context/AuthContext";
 import { useLicense } from "../../../context/LicenseContext";
-import { onValue, ref, rtdb, runTransaction, serverTimestamp, set, update } from "../../../firebase";
+import { onValue, ref, rtdb, runTransaction, serverTimestamp, set, update } from "../../../firebase/database";
 import { hashLicenseKey, LICENSE_PLANS, normalizeLicenseKey } from "../../../utils/license";
 import { SavedSongsAdminView } from "./SavedSongsAdminView";
 

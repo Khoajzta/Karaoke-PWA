@@ -1,4 +1,14 @@
-import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import {
+  browserLocalPersistence,
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  setPersistence,
+  signInAnonymously,
+  signInWithPopup,
+  signOut,
+  updateProfile
+} from "firebase/auth";
 import { app } from "./app";
 
 let auth = null;
@@ -14,14 +24,14 @@ if (app) {
   }
 }
 
-export { auth, googleProvider };
-
 export {
+  auth,
+  googleProvider,
+  browserLocalPersistence,
+  onAuthStateChanged,
+  setPersistence,
   signInWithPopup,
   signInAnonymously,
   updateProfile,
-  signOut,
-  onAuthStateChanged,
-  setPersistence,
-  browserLocalPersistence
-} from "firebase/auth";
+  signOut
+};

@@ -24,6 +24,7 @@ import { AuthModal } from "./components/shared/AuthModal";
 import { AppDialog } from "./components/shared/AppDialog";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { isRoomHost, isRoomOwner as checkRoomOwner } from "./utils/roomRoles";
+import { DEFAULT_MEMBER_QUEUE_LIMIT, getRoomQueueItems, MAX_MEMBER_QUEUE_LIMIT } from "./utils/roomQueue";
 import { 
   Search, 
   ListMusic, 
@@ -34,33 +35,6 @@ import {
 } from "lucide-react";
 
 const createPlaybackToken = (userId) => `${userId}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-const DEFAULT_MEMBER_QUEUE_LIMIT = 1;
-const MAX_MEMBER_QUEUE_LIMIT = 20;
-
-const getQueueItems = (room) => {
-  const legacyItems = Object.entries(room?.queue || {})
-    .filter(([, item]) => item?.videoId)
-    .map(([queueId, item]) => ({
-      ...item,
-      id: `legacy:${queueId}`,
-      queueId,
-      queueOwnerUid: "__legacy__",
-      queueSource: "queue",
-      dbPath: `queue/${queueId}`
-    }));
-  const memberItems = Object.entries(room?.memberQueue || {}).flatMap(([ownerUid, memberQueue]) =>
-    Object.entries(memberQueue || {}).filter(([, item]) => item?.videoId).map(([queueId, item]) => ({
-      ...item,
-      id: `member:${ownerUid}:${queueId}`,
-      queueId,
-      queueOwnerUid: ownerUid,
-      queueSource: "memberQueue",
-      dbPath: `memberQueue/${ownerUid}/${queueId}`
-    }))
-  );
-
-  return [...legacyItems, ...memberItems].sort((a, b) => (a.order || 0) - (b.order || 0));
-};
 
 export function App() {
   const { user, loading: authLoading, isConfigured, loginAsGuest, logout } = useAuth();
@@ -440,7 +414,7 @@ export function App() {
   const memberCount = membersList.length;
 
   // Convert queue object to sorted array by `order`
-  const queueItems = useMemo(() => getQueueItems(roomData), [roomData?.queue, roomData?.memberQueue]);
+  const queueItems = useMemo(() => getRoomQueueItems(roomData), [roomData?.queue, roomData?.memberQueue]);
   const maxSongsPerMember = Math.min(MAX_MEMBER_QUEUE_LIMIT, Math.max(
     1,
     Number(roomData?.queueSettings?.maxSongsPerMember) || DEFAULT_MEMBER_QUEUE_LIMIT
@@ -781,7 +755,7 @@ export function App() {
       if (!currentPlayback || (expectedVideoId && currentPlayback.videoId !== expectedVideoId)) return;
       if (endedVideoId && currentPlayback.state !== "playing") return;
 
-      let nextEntry = getQueueItems(room)[0] || null;
+      let nextEntry = getRoomQueueItems(room)[0] || null;
       // A manual host skip with an empty queue should leave the current song
       // alone. Automatic song-end requests still pause at the reported end time.
       if (isHost && !endedVideoId && !nextEntry) return;
@@ -823,7 +797,7 @@ export function App() {
         if (claim.queueId === "__none__") {
           nextEntry = null;
         } else {
-          const claimedSong = getQueueItems(room).find((item) =>
+          const claimedSong = getRoomQueueItems(room).find((item) =>
             item.queueId === claim.queueId &&
             item.queueOwnerUid === claim.queueOwnerUid &&
             item.queueSource === claim.queueSource

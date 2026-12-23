@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { X, User, LogIn, AlertCircle, Sparkles, PlusCircle } from "lucide-react";
+import { X, User, LogIn, AlertCircle, AlertTriangle, PlusCircle } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 
@@ -62,7 +62,8 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
         <div className="flex items-center justify-between p-4 border-b border-slate-800 bg-slate-800/50 flex-shrink-0">
           <h3 id="auth-modal-title" className="font-bold text-white text-base">{title}</h3>
           <button
-            onClick={onClose}
+            type="button"
+            onClick={() => onClose(false)}
             aria-label="Đóng cửa sổ đăng nhập"
             className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
           >
@@ -82,8 +83,9 @@ export const AuthModal = ({ isOpen, onClose, requiredGoogle = false, title = "Đ
           )}
 
           {!isConfigured && (
-            <div className="p-3 bg-amber-500/10 border border-amber-500/20 text-amber-300 rounded-xl text-xs">
-              ⚠️ Firebase chưa được cấu hình. Vui lòng bấm vào biểu tượng bánh răng ở góc trên để nhập thông tin Firebase.
+            <div className="flex items-start gap-2 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-300">
+              <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" aria-hidden="true" />
+              <span>Firebase chưa được cấu hình. Vui lòng bấm vào biểu tượng bánh răng ở góc trên để nhập thông tin Firebase.</span>
             </div>
           )}
 

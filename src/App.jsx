@@ -940,6 +940,7 @@ export function App() {
   const stableHandleRemoveFromQueue = useStableCallback(handleRemoveFromQueue);
   const stableHandleHostFullscreenToggle = useStableCallback(() => hostFullscreenToggleRef.current?.());
   const handleOpenQR = useCallback(() => setIsQROpen(true), []);
+  const handleHostOpenSearch = useCallback(() => setHostMobileTab("search"), []);
   const handleHostSearchBack = useCallback(() => setHostMobileTab("queue"), []);
   const handleMemberSearchBack = useCallback(() => setMobileTab("queue"), []);
 
@@ -1065,6 +1066,7 @@ export function App() {
                         onFullscreenChange={setIsPlayerFullscreen}
                         fullscreenToggleRef={hostFullscreenToggleRef}
                         isMobileSearchOpen={hostMobileTab === "search"}
+                        onOpenSearch={handleHostOpenSearch}
                       />
                     </ErrorBoundary>
 
@@ -1141,7 +1143,7 @@ export function App() {
                   {/* Right 30% (4 columns): Search & Queue for Host (Desktop only >= lg) */}
                   <div className="hidden lg:flex lg:col-span-4 flex-col space-y-4 h-[calc(100vh-100px)] sticky top-16">
                     {/* Search Section */}
-                    <div className="min-h-0 flex-[2] overflow-hidden">
+                    <div className="min-h-0 flex-[1.15] overflow-hidden">
                       <SongSearch
                         isHost={true}
                         queueSlotsUsed={queueSlotsUsed}
@@ -1246,7 +1248,7 @@ export function App() {
 
                 {/* Right on PC (>=lg): Both Search & Queue */}
                 <div className="hidden lg:flex lg:col-span-4 flex-col space-y-4 h-[calc(100vh-100px)] sticky top-16">
-                  <div className="min-h-0 flex-[2] overflow-hidden">
+                  <div className="min-h-0 flex-[1.15] overflow-hidden">
                     <SongSearch
                       isHost={false}
                       queueSlotsUsed={queueSlotsUsed}
@@ -1290,9 +1292,9 @@ export function App() {
             pendingAction: null 
           }));
 
-          if (action === "create" && googleLoginSucceeded) {
+          if (action === "create" && googleLoginSucceeded === true) {
             setPendingCreateRoom(true);
-          } else if (code && googleLoginSucceeded) {
+          } else if (code && googleLoginSucceeded === true) {
             handleJoinRoom(code, false);
           }
         }}

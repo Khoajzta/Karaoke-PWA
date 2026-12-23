@@ -700,8 +700,10 @@ export const SongSearch = React.memo(({
       {activeTab === "search" && (
         <div className="song-search-tab-content flex-1 flex flex-col overflow-hidden min-h-0">
           <form onSubmit={handleSearch} className="mb-2.5 flex-shrink-0 relative">
-            <div className="relative">
+            <div className="flex items-center gap-1 rounded-xl border border-white/10 bg-slate-950/70 p-1 focus-within:border-emerald-400">
               <input
+                id="song-search-input"
+                name="songSearch"
                 type="text"
                 aria-label="Tìm bài hát hoặc dán liên kết YouTube"
                 placeholder="Tên bài hát... hoặc dán link YouTube"
@@ -716,26 +718,26 @@ export const SongSearch = React.memo(({
                   setSearchResults([]);
                   setSearchError("");
                 }}
-                className="w-full rounded-xl border border-white/10 bg-slate-950/70 py-3 pl-3 pr-28 text-base text-white placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none"
+                className="min-w-0 flex-1 bg-transparent py-2 pl-2.5 pr-1 text-base text-white placeholder:text-slate-500 focus:outline-none"
               />
-              <button
-                type="submit"
-                aria-label="Tìm kiếm"
-                disabled={isSearching || !searchQuery.trim()}
-                className="ui-primary-button absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
-              </button>
               <button
                 type="button"
                 onClick={toggleVoiceSearch}
                 disabled={isSearching || isFinalizingSpeech}
                 aria-label={isFinalizingSpeech ? "Đang xử lý tìm kiếm bằng giọng nói" : isListening ? "Dừng tìm kiếm bằng giọng nói" : "Tìm kiếm bằng giọng nói"}
                 title={isFinalizingSpeech ? "Đang xử lý" : isListening ? "Dừng nghe" : "Tìm kiếm bằng giọng nói"}
-                className={`absolute right-12 top-1/2 -translate-y-1/2 rounded-lg p-2 transition-all duration-200 disabled:opacity-60 ${isListening && !isFinalizingSpeech ? "bg-rose-500 text-white shadow-lg shadow-rose-500/30" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}
+                className={`relative flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg transition-all duration-200 disabled:opacity-60 ${isListening && !isFinalizingSpeech ? "bg-rose-500 text-white shadow-lg shadow-rose-500/30" : "text-slate-400 hover:bg-white/5 hover:text-white"}`}
               >
                 {isListening && !isFinalizingSpeech && <span className="absolute inset-0 rounded-lg bg-red-400/50 animate-ping pointer-events-none" aria-hidden="true" />}
-                {isFinalizingSpeech ? <Loader2 className="relative z-10 w-3.5 h-3.5 animate-spin" /> : <Mic className="relative z-10 w-3.5 h-3.5" />}
+                {isFinalizingSpeech ? <Loader2 className="relative z-10 w-4 h-4 animate-spin" /> : <Mic className="relative z-10 w-4 h-4" />}
+              </button>
+              <button
+                type="submit"
+                aria-label="Tìm kiếm"
+                disabled={isSearching || !searchQuery.trim()}
+                className="ui-primary-button flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
               </button>
             </div>
           </form>
@@ -853,14 +855,14 @@ export const SongSearch = React.memo(({
                       <Music className="h-3.5 w-3.5" />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-300 group-hover:text-white">{title}</span>
-                    <span className="text-[10px] font-semibold text-slate-500">0{index + 1}</span>
+                    <span className="text-[11px] font-semibold text-slate-400">0{index + 1}</span>
                   </button>
                 ))}
               </div>
             )}
 
             {searchQuery.trim() && searchResults.length === 0 && !isSearching && !searchError && (
-              <div className="py-6 text-center text-xs text-slate-500">
+              <div className="py-6 text-center text-xs text-slate-400">
                 <Sparkles className="mx-auto mb-2 h-8 w-8 text-indigo-300 opacity-45" />
                 <span>Chưa có kết quả phù hợp. Thử cách tìm khác nhé.</span>
               </div>
@@ -1022,6 +1024,8 @@ export const SongSearch = React.memo(({
           <form onSubmit={handleUrlSubmit} className="flex-shrink-0">
             <div className="relative">
               <input
+                id="youtube-url-input"
+                name="youtubeUrl"
                 type="text"
                 aria-label="Liên kết YouTube"
                 placeholder="Dán link (VD: youtube.com/watch?v=... hoặc youtu.be/...)"

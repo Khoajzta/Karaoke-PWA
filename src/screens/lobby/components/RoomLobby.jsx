@@ -354,7 +354,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
           <span>Phòng hát đồng bộ theo thời gian thực</span>
         </div>
         <h1 className="lobby-title font-display text-4xl leading-tight tracking-normal text-white sm:text-5xl md:max-w-3xl md:text-6xl">
-          Cả phòng cùng hát.
+          Cả phòng cùng hát.{" "}
           <br className="hidden sm:block" />
           <span className="text-emerald-400">
             Mọi thiết bị cùng nhịp.
@@ -436,7 +436,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
               </div>
               {showLicensePrices && (
                 <div className="lobby-panel-enter mt-3 overflow-hidden rounded-xl border border-white/10 bg-slate-950/50">
-                  <div className="grid grid-cols-3 gap-2 border-b border-white/10 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  <div className="grid grid-cols-3 gap-2 border-b border-white/10 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                     <span>Thời hạn</span><span className="text-right">Giá gói</span><span className="text-right">Mỗi tháng</span>
                   </div>
                   {[
@@ -600,7 +600,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
             </form>
           </div>
 
-          <div className="mt-4 border-t border-white/10 pt-3 text-center text-[11px] text-slate-500">
+          <div className="mt-4 border-t border-white/10 pt-3 text-center text-xs text-slate-400">
             Tên khách được lưu trên thiết bị này để lần sau vào phòng nhanh hơn.
           </div>
         </div>

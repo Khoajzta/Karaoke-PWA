@@ -22,16 +22,20 @@ import {
   Music, 
   User, 
   ListMusic,
-  Settings2
+  Settings2,
+  ChevronUp,
+  ChevronDown
 } from "lucide-react";
 
 // Individual Sortable Item Component
 const SortableQueueItem = ({
   item,
   index,
+  totalItems,
   pendingCount,
   queueLimit,
   isHost,
+  onMove,
   onPlayNow,
   onRemove
 }) => {
@@ -65,9 +69,11 @@ const SortableQueueItem = ({
       {/* Drag handle for Host */}
       {isHost && (
         <button
+          type="button"
           {...attributes}
           {...listeners}
-          className="cursor-grab active:cursor-grabbing text-slate-500 hover:text-emerald-300 p-1 md:p-1 touch-none"
+          aria-label={`Kéo thả để sắp xếp: ${item.title}`}
+          className="flex h-11 w-8 flex-shrink-0 cursor-grab items-center justify-center rounded-lg text-slate-500 transition hover:bg-white/5 hover:text-emerald-300 active:cursor-grabbing touch-none"
           title="Kéo thả để sắp xếp"
         >
           <GripVertical className="w-4 h-4" />
@@ -107,7 +113,32 @@ const SortableQueueItem = ({
       {/* Host Actions */}
       {isHost && (
         <div className="flex items-center gap-1 flex-shrink-0">
+          {totalItems > 1 && (
+            <div className="flex flex-col gap-0.5">
+              <button
+                type="button"
+                onClick={() => onMove?.(index, index - 1)}
+                disabled={index === 0}
+                aria-label={`Đưa bài lên trên: ${item.title}`}
+                title="Đưa lên trên"
+                className="flex h-6 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onMove?.(index, index + 1)}
+                disabled={index === totalItems - 1}
+                aria-label={`Đưa bài xuống dưới: ${item.title}`}
+                title="Đưa xuống dưới"
+                className="flex h-6 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          )}
           <button
+            type="button"
             onClick={() => onPlayNow(item)}
             aria-label={`Phát ngay: ${item.title}`}
             title="Phát ngay bài này"
@@ -116,6 +147,7 @@ const SortableQueueItem = ({
             <Play className="w-4 h-4 md:w-3.5 md:h-3.5 fill-current" />
           </button>
           <button
+            type="button"
             onClick={() => onRemove(item)}
             aria-label={`Xóa khỏi danh sách chờ: ${item.title}`}
             title="Xóa bài khỏi danh sách"
@@ -242,10 +274,10 @@ export const QueueList = React.memo(({
       </div>
 
       {queueItems.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center py-10 text-center text-slate-500 text-xs">
+        <div className="flex-1 flex flex-col items-center justify-center py-10 text-center text-slate-400 text-xs">
           <Music className="w-10 h-10 mb-2 opacity-30 text-indigo-300" />
-          <p className="font-medium text-slate-400">Danh sách chờ đang trống</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">
+          <p className="font-medium text-slate-300">Danh sách chờ đang trống</p>
+          <p className="text-xs text-slate-400 mt-0.5">
             Hãy tìm bài hát và bấm "Thêm vào danh sách"!
           </p>
         </div>
@@ -265,9 +297,14 @@ export const QueueList = React.memo(({
                   key={item.id}
                   item={item}
                   index={index}
+                  totalItems={queueItems.length}
                   pendingCount={pendingByMember[item.addedByUid] || 0}
                   queueLimit={queueLimit}
                   isHost={isHost}
+                  onMove={(fromIndex, toIndex) => {
+                    if (toIndex < 0 || toIndex >= queueItems.length) return;
+                    onReorder(arrayMove(queueItems, fromIndex, toIndex));
+                  }}
                   onPlayNow={onPlayNow}
                   onRemove={onRemove}
                 />

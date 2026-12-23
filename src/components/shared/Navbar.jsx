@@ -14,7 +14,8 @@ import {
   KeyRound,
   Loader2,
   Video,
-  VideoOff
+  VideoOff,
+  X
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useLicense } from "../../context/LicenseContext";
@@ -56,6 +57,8 @@ export const Navbar = React.memo(({
   }).format(new Date()));
   const accountActionsRef = useRef(null);
   const accountTriggerRef = useRef(null);
+  const membersMenuRef = useRef(null);
+  const membersTriggerRef = useRef(null);
 
   useEffect(() => {
     if (!isAccountOpen) return undefined;
@@ -75,6 +78,25 @@ export const Navbar = React.memo(({
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [isAccountOpen]);
+
+  useEffect(() => {
+    if (!isMembersOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (!membersMenuRef.current?.contains(event.target)) setIsMembersOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setIsMembersOpen(false);
+        membersTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMembersOpen]);
 
   useEffect(() => {
     const unsub = subscribeServerTimeOffset((val) => {
@@ -206,8 +228,10 @@ export const Navbar = React.memo(({
             </div>
 
             {/* Member count badge */}
-            <div className="relative">
+            <div className="relative" ref={membersMenuRef}>
               <button
+                ref={membersTriggerRef}
+                type="button"
                 onClick={() => setIsMembersOpen(!isMembersOpen)}
                 aria-label={`Xem thành viên, ${memberCount} người`}
                 aria-expanded={isMembersOpen}
@@ -227,10 +251,13 @@ export const Navbar = React.memo(({
                       <span>Thành viên ({memberCount})</span>
                     </div>
                     <button
+                      type="button"
                       onClick={() => setIsMembersOpen(false)}
                       aria-label="Đóng danh sách thành viên"
-                      className="text-slate-400 hover:text-white text-xs p-1"
-                    >✕</button>
+                      className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
                   </div>
                   <div className="space-y-1.5 max-h-52 overflow-y-auto">
                     {membersList.length > 0 ? membersList.map((m) => (
@@ -302,7 +329,7 @@ export const Navbar = React.memo(({
                              value={m.hostVolume ?? 100}
                              onChange={(event) => onSetMemberVolume?.(m, event.target.value)}
                              aria-label={`Điều chỉnh âm lượng của ${m.name || "khách"}`}
-                             className="min-w-0 flex-1 accent-red-500 h-1 cursor-pointer"
+                             className="min-w-0 flex-1 accent-emerald-400 h-1 cursor-pointer"
                            />
                          </label>
                        )}
@@ -411,7 +438,7 @@ export const Navbar = React.memo(({
                           <span className="text-slate-300">Tìm kiếm YouTube hôm nay</span>
                           <span className="font-mono font-bold text-emerald-300">{searchCallsToday}/100</span>
                         </div>
-                        <div className="mt-1 text-[10px] text-slate-500">
+                        <div className="mt-1 text-[11px] text-slate-400">
                           Còn ước tính {Math.max(0, 100 - searchCallsToday)} lượt · reset 00:00 giờ Pacific
                         </div>
                       </div>

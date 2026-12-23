@@ -10,7 +10,8 @@ import {
   RotateCw,
   Expand,
   Mic2,
-  VideoOff
+  VideoOff,
+  Search
 } from "lucide-react";
 import { getServerTime, getServerTimeOffset, rtdb, ref, update } from "../../../firebase/database";
 import { getFastestPlaybackTarget, PLAYBACK_COMMAND_LEAD_MS } from "../../../utils/playbackSync";
@@ -32,7 +33,8 @@ export const KaraokePlayer = ({
   onFullscreenChange,
   fullscreenToggleRef,
   externalPlayerRef,
-  isMobileSearchOpen = false
+  isMobileSearchOpen = false,
+  onOpenSearch
 }) => {
   const internalPlayerRef = useRef(null);
   const playerRef = externalPlayerRef || internalPlayerRef;
@@ -974,6 +976,16 @@ export const KaraokePlayer = ({
             ? "Tìm kiếm bài hát hoặc dán link YouTube bên cạnh để bắt đầu hát ngay!"
             : "Đang chờ chủ phòng chọn bài hát đầu tiên..."}
         </p>
+        {isHost && onOpenSearch && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="ui-primary-button relative flex min-h-11 items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors lg:hidden"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+            <span>Tìm bài hát ngay</span>
+          </button>
+        )}
       </div>
     );
   }
@@ -1270,7 +1282,8 @@ export const KaraokePlayer = ({
                 }`}
               >
                 <Maximize2 className="w-3 h-3" />
-                <span>Tự phóng to khi chuyển bài: {autoFullscreenEnabled ? "Bật" : "Tắt"}</span>
+                <span className="sm:hidden">Tự phóng to: {autoFullscreenEnabled ? "Bật" : "Tắt"}</span>
+                <span className="hidden sm:inline">Tự phóng to khi chuyển bài: {autoFullscreenEnabled ? "Bật" : "Tắt"}</span>
               </button>
             )}
 

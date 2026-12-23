@@ -3,7 +3,7 @@ import {
   Play, 
   Pause,
   SkipForward, 
-  RotateCcw, 
+  RefreshCw, 
   FastForward, 
   Rewind,
   Volume2,
@@ -217,7 +217,7 @@ export const HostControls = ({
           title="Căn lại toàn bộ thiết bị theo thiết bị phát nhanh nhất"
           className="host-control-sync flex min-h-10 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-emerald-400/20 bg-emerald-500/10 px-2.5 py-1.5 text-[10px] font-semibold text-emerald-200 transition-all duration-200 hover:bg-emerald-500/20 disabled:pointer-events-none disabled:opacity-50 sm:px-3 sm:text-[11px]"
         >
-          <RotateCcw className="h-3.5 w-3.5 flex-shrink-0 text-emerald-400" />
+          <RefreshCw className="h-3.5 w-3.5 flex-shrink-0 text-emerald-400" />
           <span>Đồng bộ tất cả</span>
         </button>
       </div>

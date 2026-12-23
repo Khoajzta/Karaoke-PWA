@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { lazy, Suspense, useState, useEffect, useRef } from "react";
 import { 
   PlusCircle, 
   ArrowRight, 
@@ -14,11 +14,16 @@ import {
 import { useAuth } from "../../../context/AuthContext";
 import { rtdb, ref, get, runTransaction, getServerTime } from "../../../firebase/database";
 import { useLicense } from "../../../context/LicenseContext";
-import { LicenseAdminPanel } from "./LicenseAdminPanel";
-import { QRScannerModal } from "./QRScannerModal";
 import { GuestNameDialog } from "./GuestNameDialog";
 import { getRoomCodeFromQR, getRoomOwnerName, isGuestUser, shouldPromptForGuestName } from "../../../utils/roomJoin";
 import { getLicenseDurationLabel } from "../../../utils/license";
+
+const LicenseAdminPanel = lazy(() => import("./LicenseAdminPanel").then((module) => ({
+  default: module.LicenseAdminPanel
+})));
+const QRScannerModal = lazy(() => import("./QRScannerModal").then((module) => ({
+  default: module.QRScannerModal
+})));
 
 const GUEST_NAME_STORAGE_KEY = "karaoke_saved_guest_name";
 
@@ -466,7 +471,11 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         </section>
       )}
 
-      <LicenseAdminPanel open={isLicenseAdminOpen} onClose={() => setIsLicenseAdminOpen(false)} />
+      {isLicenseAdminOpen && (
+        <Suspense fallback={null}>
+          <LicenseAdminPanel open onClose={() => setIsLicenseAdminOpen(false)} />
+        </Suspense>
+      )}
 
       {error && (
         <div className="lobby-feedback mx-auto mb-4 max-w-md rounded-2xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-center text-xs text-rose-300">
@@ -597,11 +606,15 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         </div>
       </div>
 
-      <QRScannerModal
-        isOpen={isScannerOpen}
-        onClose={() => setIsScannerOpen(false)}
-        onScan={handleQRScan}
-      />
+      {isScannerOpen && (
+        <Suspense fallback={null}>
+          <QRScannerModal
+            isOpen
+            onClose={() => setIsScannerOpen(false)}
+            onScan={handleQRScan}
+          />
+        </Suspense>
+      )}
 
       <GuestNameDialog
         isOpen={Boolean(joinPrompt)}

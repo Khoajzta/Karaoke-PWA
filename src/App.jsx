@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { lazy, Suspense, useCallback, useState, useEffect, useMemo, useRef } from "react";
 import { 
   rtdb, 
   ref, 
@@ -15,11 +15,6 @@ import { useAuth } from "./context/AuthContext";
 import { requestWakeLock, releaseWakeLock } from "./utils/wakeLock";
 import { Navbar } from "./components/shared/Navbar";
 import { RoomLobby } from "./screens/lobby/components/RoomLobby";
-import { KaraokePlayer } from "./screens/room/components/KaraokePlayer";
-import { HostControls } from "./screens/room/components/HostControls";
-import { SongSearch } from "./screens/room/components/SongSearch";
-import { QueueList } from "./screens/room/components/QueueList";
-import { QRCodeModal } from "./screens/room/components/QRCodeModal";
 import { AuthModal } from "./components/shared/AuthModal";
 import { AppDialog } from "./components/shared/AppDialog";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
@@ -33,6 +28,36 @@ import {
   RefreshCw,
   LogOut
 } from "lucide-react";
+
+const KaraokePlayer = lazy(() => import("./screens/room/components/KaraokePlayer").then((module) => ({
+  default: module.KaraokePlayer
+})));
+const HostControls = lazy(() => import("./screens/room/components/HostControls").then((module) => ({
+  default: module.HostControls
+})));
+const SongSearch = lazy(() => import("./screens/room/components/SongSearch").then((module) => ({
+  default: module.SongSearch
+})));
+const QueueList = lazy(() => import("./screens/room/components/QueueList").then((module) => ({
+  default: module.QueueList
+})));
+const QRCodeModal = lazy(() => import("./screens/room/components/QRCodeModal").then((module) => ({
+  default: module.QRCodeModal
+})));
+
+const useStableCallback = (callback) => {
+  const callbackRef = useRef(callback);
+  callbackRef.current = callback;
+  return useCallback((...args) => callbackRef.current(...args), []);
+};
+
+const areShallowEqual = (left, right) => {
+  if (left === right) return true;
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  return leftKeys.length === rightKeys.length && leftKeys.every((key) => Object.is(left[key], right[key]));
+};
 
 const createPlaybackToken = (userId) => `${userId}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 
@@ -396,12 +421,17 @@ export function App() {
   }, [currentRoomId, roomData?.info?.hostUid, user?.uid, user?.displayName, user?.isAnonymous, guestRoomName, isHost]);
 
   // Sorted list of current members in room
+  const membersListRef = useRef([]);
   const membersList = useMemo(() => {
-    if (!roomData?.members) return [];
-    return Object.entries(roomData.members)
+    const nextMembers = Object.entries(roomData?.members || {})
       .filter(([key, member]) => key !== "_state" && member != null)
       .map(([uid, member]) => ({
-        ...member,
+        uid,
+        name: member.name,
+        photoURL: member.photoURL,
+        isHost: Boolean(member.isHost),
+        joinedAt: member.joinedAt || 0,
+        hostVolume: member.hostVolume,
         videoDisabled: Boolean(roomData?.memberVideoDisabled?.[uid])
       }))
       .sort((a, b) => {
@@ -409,12 +439,30 @@ export function App() {
       if (b.isHost) return 1;
       return (a.joinedAt || 0) - (b.joinedAt || 0);
       });
+
+    const previousMembers = membersListRef.current;
+    if (previousMembers.length === nextMembers.length && previousMembers.every((member, index) => (
+      areShallowEqual(member, nextMembers[index])
+    ))) return previousMembers;
+
+    membersListRef.current = nextMembers;
+    return nextMembers;
   }, [roomData?.members, roomData?.memberVideoDisabled]);
 
   const memberCount = membersList.length;
 
   // Convert queue object to sorted array by `order`
-  const queueItems = useMemo(() => getRoomQueueItems(roomData), [roomData?.queue, roomData?.memberQueue]);
+  const queueItemsRef = useRef([]);
+  const queueItems = useMemo(() => {
+    const nextItems = getRoomQueueItems(roomData);
+    const previousItems = queueItemsRef.current;
+    if (previousItems.length === nextItems.length && previousItems.every((item, index) => (
+      areShallowEqual(item, nextItems[index])
+    ))) return previousItems;
+
+    queueItemsRef.current = nextItems;
+    return nextItems;
+  }, [roomData?.queue, roomData?.memberQueue]);
   const maxSongsPerMember = Math.min(MAX_MEMBER_QUEUE_LIMIT, Math.max(
     1,
     Number(roomData?.queueSettings?.maxSongsPerMember) || DEFAULT_MEMBER_QUEUE_LIMIT
@@ -877,6 +925,28 @@ export function App() {
     await remove(ref(rtdb, `rooms/${currentRoomId}/${item.dbPath}`));
   };
 
+  const stableHandleAddHost = useStableCallback(handleAddHost);
+  const stableHandleRemoveHost = useStableCallback(handleRemoveHost);
+  const stableHandleSetMemberVolume = useStableCallback(handleSetMemberVolume);
+  const stableHandleSetMemberVideoDisabled = useStableCallback(handleSetMemberVideoDisabled);
+  const stableHandleLeaveRoom = useStableCallback(handleLeaveRoom);
+  const stableHandleLogout = useStableCallback(handleLogout);
+  const stableHandleAddToQueue = useStableCallback(handleAddToQueue);
+  const stableHandleUndoQueueAddition = useStableCallback(handleUndoQueueAddition);
+  const stableHandleSetQueueLimit = useStableCallback(handleSetQueueLimit);
+  const stableHandlePlayNow = useStableCallback(handlePlayNow);
+  const stableHandleNextSong = useStableCallback(handleNextSong);
+  const stableHandleReorderQueue = useStableCallback(handleReorderQueue);
+  const stableHandleRemoveFromQueue = useStableCallback(handleRemoveFromQueue);
+  const stableHandleHostFullscreenToggle = useStableCallback(() => hostFullscreenToggleRef.current?.());
+  const handleOpenQR = useCallback(() => setIsQROpen(true), []);
+  const handleHostSearchBack = useCallback(() => setHostMobileTab("queue"), []);
+  const handleMemberSearchBack = useCallback(() => setMobileTab("queue"), []);
+
+  const currentPlayingVideoId = roomData?.playback?.state === "playing"
+    ? roomData.playback.videoId
+    : null;
+
   if (authLoading && isConfigured) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-center p-4">
@@ -895,13 +965,13 @@ export function App() {
           isHost={isHost}
           isRoomOwner={isRoomOwner}
           ownerUid={roomData?.info?.hostUid}
-          onOpenQR={() => setIsQROpen(true)}
-          onLeaveRoom={handleLeaveRoom}
-          onLogout={handleLogout}
-          onAddHost={handleAddHost}
-          onRemoveHost={handleRemoveHost}
-          onSetMemberVolume={handleSetMemberVolume}
-          onSetMemberVideoDisabled={handleSetMemberVideoDisabled}
+          onOpenQR={handleOpenQR}
+          onLeaveRoom={stableHandleLeaveRoom}
+          onLogout={stableHandleLogout}
+          onAddHost={stableHandleAddHost}
+          onRemoveHost={stableHandleRemoveHost}
+          onSetMemberVolume={stableHandleSetMemberVolume}
+          onSetMemberVideoDisabled={stableHandleSetMemberVideoDisabled}
           wakeLockActive={wakeLockActive}
           memberCount={memberCount}
           membersList={membersList}
@@ -969,6 +1039,12 @@ export function App() {
           </div>
         ) : (
           /* Room Active View */
+          <Suspense fallback={(
+            <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-slate-400">
+              <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
+              <span>Đang tải giao diện phòng...</span>
+            </div>
+          )}>
           <div className="flex min-h-0 flex-1 max-w-none w-full mx-auto p-3 md:p-6 flex-col">
             {/* Host Layout: Responsive 2-column on PC, Tab-based on Mobile */}
             {isHost ? (
@@ -985,7 +1061,7 @@ export function App() {
                         externalPlayerRef={hostPlayerRef}
                         playback={roomData?.playback}
                         nextSongTitle={queueItems[0]?.title}
-                        onSongEnd={handleNextSong}
+                        onSongEnd={stableHandleNextSong}
                         onFullscreenChange={setIsPlayerFullscreen}
                         fullscreenToggleRef={hostFullscreenToggleRef}
                         isMobileSearchOpen={hostMobileTab === "search"}
@@ -997,9 +1073,9 @@ export function App() {
                       playback={roomData?.playback}
                       peerPositions={roomData?.members}
                       hasNextSong={queueItems.length > 0}
-                      onNextSong={handleNextSong}
+                      onNextSong={stableHandleNextSong}
                       isFullscreen={isPlayerFullscreen}
-                      onToggleFullscreen={() => hostFullscreenToggleRef.current?.()}
+                      onToggleFullscreen={stableHandleHostFullscreenToggle}
                       playerRef={hostPlayerRef}
                     />
 
@@ -1038,23 +1114,23 @@ export function App() {
                           queueItems={queueItems}
                           isHost={true}
                           queueLimit={maxSongsPerMember}
-                          onQueueLimitChange={handleSetQueueLimit}
-                          onReorder={handleReorderQueue}
-                          onPlayNow={handlePlayNow}
-                          onRemove={handleRemoveFromQueue}
+                          onQueueLimitChange={stableHandleSetQueueLimit}
+                          onReorder={stableHandleReorderQueue}
+                          onPlayNow={stableHandlePlayNow}
+                          onRemove={stableHandleRemoveFromQueue}
                         />
                       )}
 
                       {hostMobileTab === "search" && (
                         <SongSearch
                           isHost={true}
-                        queueSlotsUsed={queueSlotsUsed}
-                        queueLimit={maxSongsPerMember}
-                          onBack={() => setHostMobileTab("queue")}
-                          onAddToQueue={handleAddToQueue}
-                          onUndoAdd={handleUndoQueueAddition}
-                          onPlayNow={handlePlayNow}
-                          playback={roomData?.playback}
+                          queueSlotsUsed={queueSlotsUsed}
+                          queueLimit={maxSongsPerMember}
+                          onBack={handleHostSearchBack}
+                          onAddToQueue={stableHandleAddToQueue}
+                          onUndoAdd={stableHandleUndoQueueAddition}
+                          onPlayNow={stableHandlePlayNow}
+                          currentPlayingVideoId={currentPlayingVideoId}
                         />
                       )}
 
@@ -1070,10 +1146,10 @@ export function App() {
                         isHost={true}
                         queueSlotsUsed={queueSlotsUsed}
                         queueLimit={maxSongsPerMember}
-                        onAddToQueue={handleAddToQueue}
-                        onUndoAdd={handleUndoQueueAddition}
-                        onPlayNow={handlePlayNow}
-                        playback={roomData?.playback}
+                        onAddToQueue={stableHandleAddToQueue}
+                        onUndoAdd={stableHandleUndoQueueAddition}
+                        onPlayNow={stableHandlePlayNow}
+                        currentPlayingVideoId={currentPlayingVideoId}
                       />
                     </div>
 
@@ -1083,10 +1159,10 @@ export function App() {
                         queueItems={queueItems}
                         isHost={true}
                         queueLimit={maxSongsPerMember}
-                        onQueueLimitChange={handleSetQueueLimit}
-                        onReorder={handleReorderQueue}
-                        onPlayNow={handlePlayNow}
-                        onRemove={handleRemoveFromQueue}
+                        onQueueLimitChange={stableHandleSetQueueLimit}
+                        onReorder={stableHandleReorderQueue}
+                        onPlayNow={stableHandlePlayNow}
+                        onRemove={stableHandleRemoveFromQueue}
                       />
                     </div>
                   </div>
@@ -1107,7 +1183,7 @@ export function App() {
                         videoDisabled={Boolean(roomData?.memberVideoDisabled?.[user?.uid])}
                         playback={roomData?.playback}
                         nextSongTitle={queueItems[0]?.title}
-                        onSongEnd={handleNextSong}
+                        onSongEnd={stableHandleNextSong}
                         onFullscreenChange={setIsPlayerFullscreen}
                         isMobileSearchOpen={mobileTab === "search"}
                       />
@@ -1149,20 +1225,20 @@ export function App() {
                         queueItems={queueItems}
                         isHost={false}
                         queueLimit={maxSongsPerMember}
-                        onReorder={handleReorderQueue}
-                        onPlayNow={handlePlayNow}
-                        onRemove={handleRemoveFromQueue}
+                        onReorder={stableHandleReorderQueue}
+                        onPlayNow={stableHandlePlayNow}
+                        onRemove={stableHandleRemoveFromQueue}
                       />
                     ) : mobileTab === "search" ? (
                       <SongSearch
                         isHost={false}
                         queueSlotsUsed={queueSlotsUsed}
                         queueLimit={maxSongsPerMember}
-                        onBack={() => setMobileTab("queue")}
-                        onAddToQueue={handleAddToQueue}
-                        onUndoAdd={handleUndoQueueAddition}
-                        onPlayNow={handlePlayNow}
-                        playback={roomData?.playback}
+                        onBack={handleMemberSearchBack}
+                        onAddToQueue={stableHandleAddToQueue}
+                        onUndoAdd={stableHandleUndoQueueAddition}
+                        onPlayNow={stableHandlePlayNow}
+                        currentPlayingVideoId={currentPlayingVideoId}
                       />
                     ) : null}
                   </div>
@@ -1175,10 +1251,10 @@ export function App() {
                       isHost={false}
                       queueSlotsUsed={queueSlotsUsed}
                       queueLimit={maxSongsPerMember}
-                      onAddToQueue={handleAddToQueue}
-                      onUndoAdd={handleUndoQueueAddition}
-                      onPlayNow={handlePlayNow}
-                      playback={roomData?.playback}
+                      onAddToQueue={stableHandleAddToQueue}
+                      onUndoAdd={stableHandleUndoQueueAddition}
+                      onPlayNow={stableHandlePlayNow}
+                      currentPlayingVideoId={currentPlayingVideoId}
                     />
                   </div>
                   <div className="flex-1 min-h-0 overflow-hidden">
@@ -1186,15 +1262,16 @@ export function App() {
                       queueItems={queueItems}
                       isHost={false}
                       queueLimit={maxSongsPerMember}
-                      onReorder={handleReorderQueue}
-                      onPlayNow={handlePlayNow}
-                      onRemove={handleRemoveFromQueue}
+                      onReorder={stableHandleReorderQueue}
+                      onPlayNow={stableHandlePlayNow}
+                      onRemove={stableHandleRemoveFromQueue}
                     />
                   </div>
                 </div>
               </div>
             )}
           </div>
+          </Suspense>
         )}
       </main>
 
@@ -1221,11 +1298,15 @@ export function App() {
         }}
       />
 
-      <QRCodeModal
-        isOpen={isQROpen}
-        roomId={currentRoomId}
-        onClose={() => setIsQROpen(false)}
-      />
+      {isQROpen && (
+        <Suspense fallback={null}>
+          <QRCodeModal
+            isOpen={isQROpen}
+            roomId={currentRoomId}
+            onClose={() => setIsQROpen(false)}
+          />
+        </Suspense>
+      )}
 
       <AppDialog
         config={dialogConfig}

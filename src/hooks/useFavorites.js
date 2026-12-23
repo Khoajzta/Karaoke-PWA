@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { collection, deleteDoc, doc, onSnapshot, setDoc } from "firebase/firestore";
 import { firestore } from "../firebase/firestore";
 
@@ -89,13 +89,15 @@ export const useFavorites = (userId, listType = "karaoke") => {
   }, [listType, storageKey, userId]);
 
   const favorites = storedFavorites.key === storageKey ? storedFavorites.songs : [];
+  const favoriteIds = useMemo(() => new Set(favorites.map((song) => song.videoId)), [favorites]);
+  const isFavorite = useCallback((videoId) => favoriteIds.has(videoId), [favoriteIds]);
 
   const toggleFavorite = useCallback(async (song) => {
     if (!firestore || !userId || !song?.videoId || !song?.title) return;
 
     try {
       const songRef = getSongDoc(userId, listType, song.videoId);
-      const exists = favorites.some((favorite) => favorite.videoId === song.videoId);
+      const exists = favoriteIds.has(song.videoId);
       if (exists) {
         await deleteDoc(songRef);
       } else {
@@ -104,11 +106,11 @@ export const useFavorites = (userId, listType = "karaoke") => {
     } catch (error) {
       console.warn("Could not save favorite song to Firestore:", error);
     }
-  }, [favorites, listType, userId]);
+  }, [favoriteIds, listType, userId]);
 
   return {
     favorites,
-    isFavorite: (videoId) => favorites.some((song) => song.videoId === videoId),
+    isFavorite,
     toggleFavorite
   };
 };

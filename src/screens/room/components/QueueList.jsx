@@ -83,6 +83,8 @@ const SortableQueueItem = ({
       <img
         src={item.thumbnail}
         alt={item.title}
+        loading="lazy"
+        decoding="async"
         className="w-16 h-11 md:w-14 md:h-9 object-cover rounded-lg flex-shrink-0 bg-slate-900"
       />
 
@@ -127,7 +129,7 @@ const SortableQueueItem = ({
   );
 };
 
-export const QueueList = ({
+export const QueueList = React.memo(({
   queueItems = [],
   isHost,
   queueLimit = 1,
@@ -276,4 +278,4 @@ export const QueueList = ({
       )}
     </div>
   );
-};
+});

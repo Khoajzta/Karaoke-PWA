@@ -75,12 +75,38 @@ const fetchYouTubeSuggestions = (query, signal) => new Promise((resolve, reject)
   else document.head.appendChild(script);
 });
 
-export const SongSearch = ({
+const SUGGESTION_CACHE_TTL_MS = 5 * 60 * 1000;
+const MAX_SUGGESTION_CACHE_ENTRIES = 40;
+const suggestionCache = new Map();
+
+const getCachedSuggestions = (query) => {
+  const key = query.toLocaleLowerCase("vi");
+  const entry = suggestionCache.get(key);
+  if (!entry || entry.expiresAt <= Date.now()) {
+    suggestionCache.delete(key);
+    return null;
+  }
+  suggestionCache.delete(key);
+  suggestionCache.set(key, entry);
+  return entry.matches;
+};
+
+const cacheSuggestions = (query, matches) => {
+  const key = query.toLocaleLowerCase("vi");
+  suggestionCache.delete(key);
+  suggestionCache.set(key, { matches, expiresAt: Date.now() + SUGGESTION_CACHE_TTL_MS });
+  if (suggestionCache.size > MAX_SUGGESTION_CACHE_ENTRIES) {
+    suggestionCache.delete(suggestionCache.keys().next().value);
+  }
+};
+
+export const SongSearch = React.memo(({
   isHost,
   onAddToQueue,
   onUndoAdd,
   onPlayNow,
   playback,
+  currentPlayingVideoId = playback?.state === "playing" ? playback.videoId : null,
   queueSlotsUsed = 0,
   queueLimit = 1,
   onBack
@@ -104,6 +130,7 @@ export const SongSearch = ({
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const searchRequestIdRef = useRef(0);
+  const searchControllerRef = useRef(null);
   const [isListening, setIsListening] = useState(false);
   const [isFinalizingSpeech, setIsFinalizingSpeech] = useState(false);
   const [voiceTranscript, setVoiceTranscript] = useState("");
@@ -121,6 +148,8 @@ export const SongSearch = ({
   const [isResolvingUrl, setIsResolvingUrl] = useState(false);
   const [urlError, setUrlError] = useState("");
   const urlRequestIdRef = useRef(0);
+  const urlControllerRef = useRef(null);
+  const urlResolveTimerRef = useRef(null);
 
   const [addedId, setAddedId] = useState(null);
   const [addedToast, setAddedToast] = useState(null);
@@ -136,16 +165,28 @@ export const SongSearch = ({
     clearTimeout(playToastTimerRef.current);
     clearTimeout(favoriteToastTimerRef.current);
     clearTimeout(speechSilenceTimerRef.current);
+    clearTimeout(urlResolveTimerRef.current);
+    searchControllerRef.current?.abort();
+    urlControllerRef.current?.abort();
   }, []);
 
   useEffect(() => {
     const query = normalizeSearchQuery(searchQuery, !isHost || includeKaraokeKeyword).trim();
-    if (suggestionsDismissed || query.length < 2 || extractYouTubeId(query)) {
+    if (activeTab !== "search" || suggestionsDismissed || query.length < 2 || extractYouTubeId(query)) {
       setQuerySuggestions([]);
       setIsLoadingSuggestions(false);
       setSuggestionError("");
       return undefined;
     }
+
+    const cachedMatches = getCachedSuggestions(query);
+    if (cachedMatches) {
+      setQuerySuggestions(cachedMatches.slice(0, 8));
+      setIsLoadingSuggestions(false);
+      setSuggestionError(cachedMatches.length ? "" : "Không tìm thấy gợi ý cho nội dung này.");
+      return undefined;
+    }
+
     const controller = new AbortController();
     setQuerySuggestions([]);
     setSuggestionError("");
@@ -153,37 +194,30 @@ export const SongSearch = ({
     const timer = setTimeout(async () => {
       try {
         let matches = [];
-        let requestError;
-        for (const endpoint of ["https://www.google.com/complete/search", "https://suggestqueries.google.com/complete/search"]) {
-          try {
-            const url = new URL(endpoint);
-            url.searchParams.set("client", "firefox");
-            url.searchParams.set("ds", "yt");
-            url.searchParams.set("hl", "vi");
-            url.searchParams.set("q", query);
-            const response = await fetch(url, {
-              signal: controller.signal,
-              mode: "cors",
-              headers: { Accept: "application/json" }
-            });
-            if (!response.ok) throw new Error("Autocomplete request failed");
-            const data = await response.json();
-            matches = Array.isArray(data?.[1]) ? data[1].filter((item) => typeof item === "string") : [];
-            if (matches.length) break;
-          } catch (error) {
-            if (error.name === "AbortError") throw error;
-            requestError = error;
-          }
-        }
-        if (!matches.length) {
+        try {
+          const url = new URL("https://www.google.com/complete/search");
+          url.searchParams.set("client", "firefox");
+          url.searchParams.set("ds", "yt");
+          url.searchParams.set("hl", "vi");
+          url.searchParams.set("q", query);
+          const response = await fetch(url, {
+            signal: controller.signal,
+            mode: "cors",
+            headers: { Accept: "application/json" }
+          });
+          if (!response.ok) throw new Error("Autocomplete request failed");
+          const data = await response.json();
+          matches = Array.isArray(data?.[1]) ? data[1].filter((item) => typeof item === "string") : [];
+        } catch (error) {
+          if (error.name === "AbortError") throw error;
           try {
             matches = await fetchYouTubeSuggestions(query, controller.signal);
           } catch (error) {
             if (error.name === "AbortError") throw error;
-            if (requestError) throw requestError;
             throw error;
           }
         }
+        cacheSuggestions(query, matches);
         setQuerySuggestions(matches.slice(0, 8));
         if (matches.length === 0) setSuggestionError("Không tìm thấy gợi ý cho nội dung này.");
       } catch (error) {
@@ -194,9 +228,9 @@ export const SongSearch = ({
       } finally {
         if (!controller.signal.aborted) setIsLoadingSuggestions(false);
       }
-    }, 250);
+    }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [includeKaraokeKeyword, isHost, searchQuery, suggestionsDismissed]);
+  }, [activeTab, includeKaraokeKeyword, isHost, searchQuery, suggestionsDismissed]);
 
   const toggleVoiceSearch = () => {
     if (isListening) {
@@ -304,12 +338,34 @@ export const SongSearch = ({
   useEffect(() => () => {
     searchRequestIdRef.current += 1;
     clearTimeout(speechSilenceTimerRef.current);
+    clearTimeout(urlResolveTimerRef.current);
+    searchControllerRef.current?.abort();
+    urlControllerRef.current?.abort();
     speechRecognitionRef.current?.stop();
   }, []);
+
+  useEffect(() => {
+    if (activeTab === "search") return;
+    searchRequestIdRef.current += 1;
+    searchControllerRef.current?.abort();
+    searchControllerRef.current = null;
+    setIsSearching(false);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab === "url") return;
+    urlRequestIdRef.current += 1;
+    clearTimeout(urlResolveTimerRef.current);
+    urlControllerRef.current?.abort();
+    urlControllerRef.current = null;
+    setIsResolvingUrl(false);
+  }, [activeTab]);
 
   const handleSearchModeChange = (nextMode) => {
     if (nextMode === includeKaraokeKeyword) return;
     searchRequestIdRef.current += 1;
+    searchControllerRef.current?.abort();
+    searchControllerRef.current = null;
     setIsSearching(false);
     setIncludeKaraokeKeyword(nextMode);
     setSearchQuery((current) => normalizeSearchQuery(current, nextMode));
@@ -331,6 +387,9 @@ export const SongSearch = ({
       : normalizeSearchQuery(rawQuery, !isHost || includeKaraokeKeyword);
     if (!query) return;
     if (query !== searchQuery) setSearchQuery(query);
+    searchControllerRef.current?.abort();
+    const controller = new AbortController();
+    searchControllerRef.current = controller;
     const requestId = ++searchRequestIdRef.current;
     setSuggestionsDismissed(true);
     setQuerySuggestions([]);
@@ -340,7 +399,7 @@ export const SongSearch = ({
       try {
         setIsSearching(true);
         setSearchError("");
-        const info = await fetchYouTubeOEmbed(detectedId);
+        const info = await fetchYouTubeOEmbed(detectedId, controller.signal);
         if (requestId === searchRequestIdRef.current) {
           if (!isHost && !isKaraokeSearchResult(info)) {
             setSearchResults([]);
@@ -351,10 +410,13 @@ export const SongSearch = ({
           }
         }
       } catch (err) {
-        if (requestId !== searchRequestIdRef.current) return;
+        if (controller.signal.aborted || requestId !== searchRequestIdRef.current) return;
         setSearchError("Không thể lấy thông tin video từ liên kết.");
       } finally {
-        if (requestId === searchRequestIdRef.current) setIsSearching(false);
+        if (requestId === searchRequestIdRef.current) {
+          setIsSearching(false);
+          if (searchControllerRef.current === controller) searchControllerRef.current = null;
+        }
       }
       return;
     }
@@ -364,7 +426,9 @@ export const SongSearch = ({
       const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY || "";
       setIsSearching(true);
       setSearchError("");
-      const results = await searchYouTubeAPI(query, apiKey, isHost ? includeKaraokeKeyword : true);
+      const results = await searchYouTubeAPI(query, apiKey, isHost ? includeKaraokeKeyword : true, {
+        signal: controller.signal
+      });
       const visibleResults = isHost ? results : results.filter(isKaraokeSearchResult);
       if (requestId === searchRequestIdRef.current) setSearchResults(visibleResults);
       if (requestId === searchRequestIdRef.current && visibleResults.length === 0) {
@@ -373,11 +437,14 @@ export const SongSearch = ({
           : "Không tìm thấy video Karaoke. Khách chỉ xem kết quả có chữ Karaoke trong tiêu đề video.");
       }
     } catch (err) {
-      if (requestId !== searchRequestIdRef.current) return;
+      if (controller.signal.aborted || requestId !== searchRequestIdRef.current) return;
       console.error(err);
       setSearchError(err.message || "Lỗi khi tìm kiếm video.");
     } finally {
-      if (requestId === searchRequestIdRef.current) setIsSearching(false);
+      if (requestId === searchRequestIdRef.current) {
+        setIsSearching(false);
+        if (searchControllerRef.current === controller) searchControllerRef.current = null;
+      }
     }
   };
 
@@ -385,22 +452,28 @@ export const SongSearch = ({
 
   // Resolve pasted URL
   const resolveUrl = async (rawUrl, requestId = ++urlRequestIdRef.current) => {
+    clearTimeout(urlResolveTimerRef.current);
+    urlControllerRef.current?.abort();
+    const controller = new AbortController();
+    urlControllerRef.current = controller;
     const val = rawUrl?.trim();
     if (!val) {
       setUrlError("Vui lòng nhập hoặc dán link YouTube!");
+      setIsResolvingUrl(false);
       return;
     }
 
     const videoId = extractYouTubeId(val);
     if (!videoId) {
       setUrlError("Link YouTube không hợp lệ! Hỗ trợ dạng: youtube.com/watch?v=..., youtu.be/..., shorts/...");
+      setIsResolvingUrl(false);
       return;
     }
 
     try {
       setIsResolvingUrl(true);
       setUrlError("");
-      const info = await fetchYouTubeOEmbed(videoId);
+      const info = await fetchYouTubeOEmbed(videoId, controller.signal);
       if (requestId !== urlRequestIdRef.current) return;
       if (!isHost && !isKaraokeSearchResult(info)) {
         setUrlPreview(null);
@@ -409,10 +482,13 @@ export const SongSearch = ({
       }
       setUrlPreview(info);
     } catch (err) {
-      if (requestId !== urlRequestIdRef.current) return;
+      if (controller.signal.aborted || requestId !== urlRequestIdRef.current) return;
       setUrlError("Không thể lấy thông tin video.");
     } finally {
-      if (requestId === urlRequestIdRef.current) setIsResolvingUrl(false);
+      if (requestId === urlRequestIdRef.current) {
+        setIsResolvingUrl(false);
+        if (urlControllerRef.current === controller) urlControllerRef.current = null;
+      }
     }
   };
 
@@ -421,17 +497,20 @@ export const SongSearch = ({
     setUrlInput(val);
     setUrlError("");
     setUrlPreview(null);
+    clearTimeout(urlResolveTimerRef.current);
+    urlControllerRef.current?.abort();
+    urlControllerRef.current = null;
+    setIsResolvingUrl(false);
     const requestId = ++urlRequestIdRef.current;
     const videoId = extractYouTubeId(val);
     if (videoId) {
-      resolveUrl(val, requestId);
-    } else {
-      setIsResolvingUrl(false);
+      urlResolveTimerRef.current = setTimeout(() => resolveUrl(val, requestId), 300);
     }
   };
 
   const handleUrlSubmit = (e) => {
     e.preventDefault();
+    clearTimeout(urlResolveTimerRef.current);
     resolveUrl(urlInput);
   };
 
@@ -629,6 +708,8 @@ export const SongSearch = ({
                 value={searchQuery}
                 onChange={(e) => {
                   searchRequestIdRef.current += 1;
+                  searchControllerRef.current?.abort();
+                  searchControllerRef.current = null;
                   setIsSearching(false);
                   setSuggestionsDismissed(false);
                   setSearchQuery(normalizeSearchQuery(e.target.value, !isHost || includeKaraokeKeyword, true));
@@ -787,7 +868,7 @@ export const SongSearch = ({
 
             {!isSearching && searchResults.map((item) => {
               const isJustAdded = addedId === item.videoId;
-              const isCurrentlyPlaying = playback?.videoId === item.videoId && playback?.state === "playing";
+              const isCurrentlyPlaying = currentPlayingVideoId === item.videoId;
               return (
                 <div
                   key={item.videoId}
@@ -796,6 +877,8 @@ export const SongSearch = ({
                   <img
                     src={item.thumbnail}
                     alt={item.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-16 h-11 md:w-14 md:h-9 lg:w-20 lg:h-12 xl:w-28 xl:h-16 object-cover rounded-lg flex-shrink-0 bg-slate-900 border border-slate-800"
                   />
                   <div className="min-w-0 flex-1">
@@ -890,6 +973,8 @@ export const SongSearch = ({
               <img
                 src={item.thumbnail}
                 alt={item.title}
+                loading="lazy"
+                decoding="async"
                 className="w-16 h-11 md:w-14 md:h-9 object-cover rounded-lg flex-shrink-0 bg-slate-900 border border-slate-800"
               />
               <div className="min-w-0 flex-1">
@@ -985,6 +1070,8 @@ export const SongSearch = ({
                 <img
                   src={urlPreview.thumbnail}
                   alt={urlPreview.title}
+                  loading="lazy"
+                  decoding="async"
                   className="w-24 h-16 rounded-xl object-cover flex-shrink-0 bg-slate-900 border border-slate-800 shadow-md"
                 />
                 <div className="min-w-0 flex-1">
@@ -1029,10 +1116,10 @@ export const SongSearch = ({
                     onClick={() => handleDirectPlay(urlPreview)}
                     className="min-h-11 flex items-center justify-center gap-1.5 rounded-xl border border-indigo-300/25 bg-indigo-500/10 px-3 py-2.5 text-xs font-bold text-indigo-100 transition-colors hover:bg-indigo-500/20"
                   >
-                    {playback?.videoId === urlPreview.videoId && playback?.state === "playing"
+                    {currentPlayingVideoId === urlPreview.videoId
                       ? <Pause className="w-4 h-4 fill-current" />
                       : <Play className="w-4 h-4 fill-current" />}
-                    <span>{playback?.videoId === urlPreview.videoId && playback?.state === "playing" ? "Đang phát" : "Phát ngay"}</span>
+                    <span>{currentPlayingVideoId === urlPreview.videoId ? "Đang phát" : "Phát ngay"}</span>
                   </button>
                 )}
               </div>
@@ -1120,4 +1207,4 @@ export const SongSearch = ({
       )}
     </div>
   );
-};
+});

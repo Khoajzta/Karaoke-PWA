@@ -21,7 +21,7 @@ import { useLicense } from "../../context/LicenseContext";
 import { onValue, ref, rtdb, subscribeServerTimeOffset } from "../../firebase/database";
 import { getLicenseDurationLabel } from "../../utils/license";
 
-export const Navbar = ({ 
+export const Navbar = React.memo(({
   roomId, 
   isHost, 
   isRoomOwner = false,
@@ -460,5 +460,5 @@ export const Navbar = ({
       </div>
     </header>
   );
-};
+});
 

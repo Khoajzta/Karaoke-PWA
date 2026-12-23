@@ -109,7 +109,8 @@ export const SongSearch = React.memo(({
   currentPlayingVideoId = playback?.state === "playing" ? playback.videoId : null,
   queueSlotsUsed = 0,
   queueLimit = 1,
-  onBack
+  onBack,
+  onSearchResultsChange
 }) => {
   const { user } = useAuth();
   const queueLimitReached = queueSlotsUsed >= queueLimit;
@@ -351,6 +352,14 @@ export const SongSearch = React.memo(({
     searchControllerRef.current = null;
     setIsSearching(false);
   }, [activeTab]);
+
+  useEffect(() => {
+    onSearchResultsChange?.(activeTab === "search" && searchResults.length > 0);
+  }, [activeTab, searchResults.length, onSearchResultsChange]);
+
+  useEffect(() => () => {
+    onSearchResultsChange?.(false);
+  }, [onSearchResultsChange]);
 
   useEffect(() => {
     if (activeTab === "url") return;
@@ -800,7 +809,7 @@ export const SongSearch = React.memo(({
           )}
 
           {/* Results List */}
-          <div aria-busy={isSearching} className="flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pr-0.5 md:pr-1 min-h-0">
+          <div aria-busy={isSearching} className="flex-1 overflow-y-auto space-y-1.5 md:space-y-2.5 pr-0.5 md:pr-1 min-h-0">
             {isSearching && (
               <div
                 role="status"
@@ -874,20 +883,20 @@ export const SongSearch = React.memo(({
               return (
                 <div
                   key={item.videoId}
-                  className="flex items-center gap-2 p-2 md:gap-2.5 md:p-2 bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800/80 rounded-xl transition mobile-video-result"
+                  className="flex items-center gap-2 p-2 md:gap-2.5 md:p-2.5 lg:gap-3 lg:p-3 bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800/80 rounded-xl transition mobile-video-result"
                 >
                   <img
                     src={item.thumbnail}
                     alt={item.title}
                     loading="lazy"
                     decoding="async"
-                    className="w-16 h-11 md:w-14 md:h-9 lg:w-20 lg:h-12 xl:w-28 xl:h-16 object-cover rounded-lg flex-shrink-0 bg-slate-900 border border-slate-800"
+                    className="w-16 h-11 md:w-20 md:h-12 lg:w-28 lg:h-16 object-cover rounded-lg flex-shrink-0 bg-slate-900 border border-slate-800"
                   />
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-[13px] leading-5 md:text-xs md:leading-normal font-semibold text-white line-clamp-2 md:truncate break-words" title={item.title}>
+                    <h4 className="text-[13px] leading-5 md:text-sm md:leading-snug font-semibold text-white line-clamp-2 break-words" title={item.title}>
                       {item.title}
                     </h4>
-                    <p className="text-xs md:text-[10px] text-slate-400 truncate mt-0.5 md:mt-0">{item.channelTitle || item.authorName}</p>
+                    <p className="text-xs text-slate-400 truncate mt-0.5">{item.channelTitle || item.authorName}</p>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     <button

@@ -2,9 +2,12 @@ export const LICENSE_PLANS = [1, 3, 6, 12];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const isValidLicenseDuration = (license) => {
+  const rawMonths = license?.months;
+  const hasExplicitMonths = rawMonths !== undefined && rawMonths !== null && rawMonths !== "" && typeof rawMonths !== "boolean";
   const hasNoDurationDays = license?.durationDays === undefined || license?.durationDays === null;
-  return (LICENSE_PLANS.includes(Number(license?.months)) && hasNoDurationDays) ||
-    (Number(license?.months) === 0 && Number(license?.durationDays) === 1);
+  if (!hasExplicitMonths) return false;
+  return (LICENSE_PLANS.includes(Number(rawMonths)) && hasNoDurationDays) ||
+    (Number(rawMonths) === 0 && Number(license?.durationDays) === 1);
 };
 
 export const addLicenseMonths = (timestamp, months) => {

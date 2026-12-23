@@ -63,3 +63,30 @@ test("projects a recent peer position forward using server time", () => {
 
   assert.equal(target, 202.5);
 });
+
+test("handles null peerPositions without throwing", () => {
+  const target = getFastestPlaybackTarget({
+    currentServerTime: 200000,
+    anchorServerTime: 190000,
+    currentTime: 9,
+    videoId: "video-a",
+    peerPositions: null
+  });
+
+  assert.equal(target, 10);
+});
+
+test("clamps negative currentTime and rejects peer timestamps too far in the future", () => {
+  const target = getFastestPlaybackTarget({
+    currentServerTime: 200000,
+    anchorServerTime: 200000,
+    currentTime: -5,
+    videoId: "video-a",
+    peerPositions: {
+      futureSkew: makePeer(99, 205000),
+      withinSkew: makePeer(12, 201500)
+    }
+  });
+
+  assert.equal(target, 12);
+});

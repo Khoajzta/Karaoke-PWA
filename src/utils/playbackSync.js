@@ -15,7 +15,7 @@ export const getFastestPlaybackTarget = ({
     ? Math.max(0, (now - anchorServerTime) / 1000)
     : 0;
   const local = Number.isFinite(currentTime) ? Math.max(0, currentTime) : 0;
-  const positions = Object.values(peerPositions)
+  const positions = Object.values(peerPositions || {})
     .map((member) => member?.playbackPosition)
     .filter((position) => {
       const age = now - position?.reportedAt;

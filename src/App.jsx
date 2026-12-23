@@ -26,7 +26,8 @@ import {
   AlertTriangle,
   Loader2,
   RefreshCw,
-  LogOut
+  LogOut,
+  ChevronUp
 } from "lucide-react";
 
 const KaraokePlayer = lazy(() => import("./screens/room/components/KaraokePlayer").then((module) => ({
@@ -122,6 +123,13 @@ export function App() {
   // Mobile Tab switch for Member and Host
   const [mobileTab, setMobileTab] = useState("queue"); // 'queue' | 'search'
   const [hostMobileTab, setHostMobileTab] = useState("queue"); // 'queue' | 'search'
+  const [hasDesktopSearchResults, setHasDesktopSearchResults] = useState(false);
+  const [desktopQueueOverrideOpen, setDesktopQueueOverrideOpen] = useState(false);
+  const handleDesktopSearchResultsChange = useCallback((hasResults) => {
+    setHasDesktopSearchResults(hasResults);
+    if (hasResults) setDesktopQueueOverrideOpen(false);
+  }, []);
+  const isDesktopQueueCollapsed = hasDesktopSearchResults && !desktopQueueOverrideOpen;
 
   // Keep a shared-room link pending until anonymous guests provide a room name.
   const [urlRoomCode, setUrlRoomCode] = useState("");
@@ -1143,7 +1151,7 @@ export function App() {
                   {/* Right 30% (4 columns): Search & Queue for Host (Desktop only >= lg) */}
                   <div className="hidden lg:flex lg:col-span-4 flex-col space-y-4 h-[calc(100vh-100px)] sticky top-16">
                     {/* Search Section */}
-                    <div className="min-h-0 flex-[1.15] overflow-hidden">
+                    <div className={`min-h-0 overflow-hidden transition-all duration-200 ${isDesktopQueueCollapsed ? "flex-1" : "flex-[1.15]"}`}>
                       <SongSearch
                         isHost={true}
                         queueSlotsUsed={queueSlotsUsed}
@@ -1152,21 +1160,48 @@ export function App() {
                         onUndoAdd={stableHandleUndoQueueAddition}
                         onPlayNow={stableHandlePlayNow}
                         currentPlayingVideoId={currentPlayingVideoId}
+                        onSearchResultsChange={handleDesktopSearchResultsChange}
                       />
                     </div>
 
                     {/* Drag & Drop Queue Section */}
-                    <div className="flex-1 min-h-0 overflow-visible">
-                      <QueueList
-                        queueItems={queueItems}
-                        isHost={true}
-                        queueLimit={maxSongsPerMember}
-                        onQueueLimitChange={stableHandleSetQueueLimit}
-                        onReorder={stableHandleReorderQueue}
-                        onPlayNow={stableHandlePlayNow}
-                        onRemove={stableHandleRemoveFromQueue}
-                      />
-                    </div>
+                    {isDesktopQueueCollapsed ? (
+                      <button
+                        type="button"
+                        onClick={() => setDesktopQueueOverrideOpen(true)}
+                        aria-label={`Mở rộng danh sách chờ (${queueItems.length} bài)`}
+                        className="flex flex-shrink-0 w-full items-center justify-between gap-3 rounded-2xl border border-indigo-400/25 bg-slate-900/90 px-4 py-3 text-left shadow-lg transition hover:border-emerald-400/40 hover:bg-slate-800/90"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <ListMusic className="h-5 w-5 flex-shrink-0 text-emerald-300" aria-hidden="true" />
+                          <span className="flex-shrink-0 text-sm font-bold text-white">Danh sách chờ</span>
+                          <span className="flex-shrink-0 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-xs font-bold text-emerald-200">
+                            {queueItems.length}
+                          </span>
+                          {queueItems[0]?.title && (
+                            <span className="min-w-0 truncate text-xs text-slate-400">
+                              · Tiếp: {queueItems[0].title}
+                            </span>
+                          )}
+                        </div>
+                        <span className="flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-emerald-300">
+                          <span>Mở</span>
+                          <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                      </button>
+                    ) : (
+                      <div className="flex-1 min-h-0 overflow-visible">
+                        <QueueList
+                          queueItems={queueItems}
+                          isHost={true}
+                          queueLimit={maxSongsPerMember}
+                          onQueueLimitChange={stableHandleSetQueueLimit}
+                          onReorder={stableHandleReorderQueue}
+                          onPlayNow={stableHandlePlayNow}
+                          onRemove={stableHandleRemoveFromQueue}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1248,7 +1283,7 @@ export function App() {
 
                 {/* Right on PC (>=lg): Both Search & Queue */}
                 <div className="hidden lg:flex lg:col-span-4 flex-col space-y-4 h-[calc(100vh-100px)] sticky top-16">
-                  <div className="min-h-0 flex-[1.15] overflow-hidden">
+                  <div className={`min-h-0 overflow-hidden transition-all duration-200 ${isDesktopQueueCollapsed ? "flex-1" : "flex-[1.15]"}`}>
                     <SongSearch
                       isHost={false}
                       queueSlotsUsed={queueSlotsUsed}
@@ -1257,18 +1292,45 @@ export function App() {
                       onUndoAdd={stableHandleUndoQueueAddition}
                       onPlayNow={stableHandlePlayNow}
                       currentPlayingVideoId={currentPlayingVideoId}
+                      onSearchResultsChange={handleDesktopSearchResultsChange}
                     />
                   </div>
-                  <div className="flex-1 min-h-0 overflow-hidden">
-                    <QueueList
-                      queueItems={queueItems}
-                      isHost={false}
-                      queueLimit={maxSongsPerMember}
-                      onReorder={stableHandleReorderQueue}
-                      onPlayNow={stableHandlePlayNow}
-                      onRemove={stableHandleRemoveFromQueue}
-                    />
-                  </div>
+                  {isDesktopQueueCollapsed ? (
+                    <button
+                      type="button"
+                      onClick={() => setDesktopQueueOverrideOpen(true)}
+                      aria-label={`Mở rộng danh sách chờ (${queueItems.length} bài)`}
+                      className="flex flex-shrink-0 w-full items-center justify-between gap-3 rounded-2xl border border-indigo-400/25 bg-slate-900/90 px-4 py-3 text-left shadow-lg transition hover:border-emerald-400/40 hover:bg-slate-800/90"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <ListMusic className="h-5 w-5 flex-shrink-0 text-emerald-300" aria-hidden="true" />
+                        <span className="flex-shrink-0 text-sm font-bold text-white">Danh sách chờ</span>
+                        <span className="flex-shrink-0 rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 text-xs font-bold text-emerald-200">
+                          {queueItems.length}
+                        </span>
+                        {queueItems[0]?.title && (
+                          <span className="min-w-0 truncate text-xs text-slate-400">
+                            · Tiếp: {queueItems[0].title}
+                          </span>
+                        )}
+                      </div>
+                      <span className="flex flex-shrink-0 items-center gap-1 text-xs font-semibold text-emerald-300">
+                        <span>Mở</span>
+                        <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    </button>
+                  ) : (
+                    <div className="flex-1 min-h-0 overflow-hidden">
+                      <QueueList
+                        queueItems={queueItems}
+                        isHost={false}
+                        queueLimit={maxSongsPerMember}
+                        onReorder={stableHandleReorderQueue}
+                        onPlayNow={stableHandlePlayNow}
+                        onRemove={stableHandleRemoveFromQueue}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             )}

@@ -125,33 +125,47 @@ const scheduleSearchCacheCleanup = (now) => {
     });
 };
 
+const YOUTUBE_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
+
+const isYouTubeHostname = (hostname) => {
+  const normalized = String(hostname || "").toLowerCase();
+  return normalized === "youtube.com" || normalized.endsWith(".youtube.com");
+};
+
+const isYouTuBeHostname = (hostname) => {
+  const normalized = String(hostname || "").toLowerCase();
+  return normalized === "youtu.be" || normalized === "www.youtu.be";
+};
+
 // Extract YouTube Video ID from any standard URL, short link, embed, live, shorts, or raw 11-char ID
 export const extractYouTubeId = (urlOrId) => {
   if (!urlOrId) return null;
   const str = urlOrId.trim();
 
   // If already an 11-character YouTube video ID
-  if (/^[a-zA-Z0-9_-]{11}$/.test(str)) {
+  if (YOUTUBE_ID_PATTERN.test(str)) {
     return str;
   }
 
   try {
     const parsed = new URL(str.startsWith("http") ? str : `https://${str}`);
-    if (parsed.hostname.includes("youtube.com")) {
+    if (isYouTubeHostname(parsed.hostname)) {
       // e.g. watch?v=...
       if (parsed.searchParams.has("v")) {
         const v = parsed.searchParams.get("v");
-        if (v && v.length === 11) return v;
+        if (v && YOUTUBE_ID_PATTERN.test(v)) return v;
       }
       // e.g. /embed/ID, /v/ID, /shorts/ID, /live/ID
       const pathParts = parsed.pathname.split("/").filter(Boolean);
       if (["embed", "v", "shorts", "live"].includes(pathParts[0]) && pathParts[1]) {
-        return pathParts[1].substring(0, 11);
+        const candidate = pathParts[1].slice(0, 11);
+        if (YOUTUBE_ID_PATTERN.test(candidate)) return candidate;
       }
-    } else if (parsed.hostname.includes("youtu.be")) {
+    } else if (isYouTuBeHostname(parsed.hostname)) {
       // e.g. youtu.be/ID
       const path = parsed.pathname.replace(/^\/+/, "");
-      if (path) return path.substring(0, 11);
+      const candidate = path.split("/")[0] || "";
+      if (YOUTUBE_ID_PATTERN.test(candidate)) return candidate;
     }
   } catch (e) {
     // URL parsing failed, proceed to regex
@@ -159,17 +173,13 @@ export const extractYouTubeId = (urlOrId) => {
 
   // Regex fallback
   const patterns = [
-    /(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([a-zA-Z0-9_-]{11})/i,
-    /^.*((youtu.be\/)|(v\/)|(\/u\/\w\/)|(embed\/)|(watch\?))\??v?=?([^#&?]*).*/
+    /(?:^|\/\/(?:www\.|m\.)?)(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/|live\/))([a-zA-Z0-9_-]{11})(?:[?&#/]|$)/i
   ];
 
   for (const pattern of patterns) {
     const match = str.match(pattern);
-    if (match && match[1] && match[1].length === 11) {
+    if (match && match[1] && YOUTUBE_ID_PATTERN.test(match[1])) {
       return match[1];
-    }
-    if (match && match[7] && match[7].length === 11) {
-      return match[7];
     }
   }
 

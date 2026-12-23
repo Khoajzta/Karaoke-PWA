@@ -3,6 +3,12 @@ let wakeLockInstance = null;
 export const requestWakeLock = async () => {
   if ("wakeLock" in navigator) {
     try {
+      if (wakeLockInstance) {
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        await wakeLockInstance.release().catch(() => {});
+        wakeLockInstance = null;
+      }
+
       wakeLockInstance = await navigator.wakeLock.request("screen");
       console.log("Screen Wake Lock active");
 
@@ -10,7 +16,8 @@ export const requestWakeLock = async () => {
         console.log("Screen Wake Lock released");
       });
 
-      // Re-acquire on tab visibility change
+      // Re-acquire on tab visibility change without registering duplicate listeners
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       document.addEventListener("visibilitychange", handleVisibilityChange);
       return true;
     } catch (err) {

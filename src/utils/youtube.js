@@ -357,36 +357,49 @@ export const searchYouTubeAPI = async (query, apiKey, includeKaraokeKeyword = tr
     throw new Error(data.error?.message || "Lỗi khi tìm kiếm YouTube");
   }
 
-  const results = (data.items || []).map((item) => ({
-    videoId: item.id.videoId,
-    title: item.snippet.title,
-    thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || `https://img.youtube.com/vi/${item.id.videoId}/hqdefault.jpg`,
-    channelTitle: item.snippet.channelTitle
-  }));
+  const results = (data.items || [])
+    .filter((item) => typeof item?.id?.videoId === "string" && item.id.videoId.trim() !== "")
+    .map((item) => {
+      const videoId = item.id.videoId.trim();
+      return {
+        videoId,
+        title: String(item.snippet?.title || `Video (${videoId})`),
+        thumbnail: item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+        channelTitle: String(item.snippet?.channelTitle || "YouTube")
+      };
+    });
 
   const karaokeResults = results.filter(isKaraokeSearchResult);
   const visibleResults = includeKaraokeKeyword ? karaokeResults : results;
   setInMemorySearchResults(cacheQuery, visibleResults, now);
 
   if (firestoreCacheRef && karaokeResults.length > 0) {
-    setFirestoreDoc(firestoreCacheRef, {
-      query: cacheQuery,
-      results: karaokeResults,
-      cachedAt: now
-    }).catch((error) => {
+    try {
+      Promise.resolve(setFirestoreDoc(firestoreCacheRef, {
+        query: cacheQuery,
+        results: karaokeResults,
+        cachedAt: now
+      })).catch((error) => {
+        console.warn("Could not save the permanent YouTube search cache to Firestore:", error);
+      });
+    } catch (error) {
       console.warn("Could not save the permanent YouTube search cache to Firestore:", error);
-    });
+    }
   }
 
   if (cacheRef) {
     scheduleSearchCacheCleanup(now);
-    set(cacheRef, {
-      results,
-      cachedAt: now,
-      expiresAt: now + SEARCH_CACHE_TTL_MS
-    }).catch((error) => {
+    try {
+      Promise.resolve(set(cacheRef, {
+        results,
+        cachedAt: now,
+        expiresAt: now + SEARCH_CACHE_TTL_MS
+      })).catch((error) => {
+        console.warn("Could not save the shared YouTube search cache:", error);
+      });
+    } catch (error) {
       console.warn("Could not save the shared YouTube search cache:", error);
-    });
+    }
   }
 
   return visibleResults;

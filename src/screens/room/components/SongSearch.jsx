@@ -804,7 +804,7 @@ export const SongSearch = React.memo(({
           {searchError && (
             <div className="p-2.5 bg-rose-500/10 border border-rose-500/20 rounded-xl text-xs text-rose-300 mb-2 flex items-start gap-2 flex-shrink-0">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
-              <p className="flex-1">{searchError}</p>
+              <p className="min-w-0 flex-1 break-words">{searchError}</p>
             </div>
           )}
 

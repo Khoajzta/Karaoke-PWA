@@ -67,6 +67,7 @@ export function App() {
   const hostPlayerRef = useRef(null);
   const hostFullscreenToggleRef = useRef(null);
   const pendingAdvanceRequestsRef = useRef(new Set());
+  const autoPlayAttemptedIdRef = useRef(null);
 
   // App Navigation & Room State
   const [currentRoomId, setCurrentRoomId] = useState(null);
@@ -671,6 +672,16 @@ export function App() {
   // Add song to Queue
   const handleAddToQueue = async (song) => {
     if (!currentRoomId || !user?.uid) return;
+
+    // If the room is idle and the queue is empty, play the first song immediately
+    // for hosts. Guests still enqueue normally so the host client auto-plays it
+    // without relaxing Firebase playback security rules.
+    const isRoomPlaybackIdle = !roomData?.playback?.videoId || roomData?.playback?.state === "idle";
+    if (isHost && isRoomPlaybackIdle && queueItems.length === 0 && queueAddsInProgressRef.current === 0) {
+      await handlePlayNow(song);
+      return { id: null, ownerUid: user.uid, order: 0, position: 0, autoPlayed: true };
+    }
+
     const activeLimit = maxSongsPerMember;
     const limitError = `Bạn đã đạt giới hạn ${activeLimit} bài đang chờ. Hãy đợi phát bớt bài hoặc nhờ host tăng giới hạn.`;
     const queuedForMember = queueItems.filter((item) => item.addedByUid === user.uid).length;
@@ -947,6 +958,29 @@ export function App() {
   const stableHandleReorderQueue = useStableCallback(handleReorderQueue);
   const stableHandleRemoveFromQueue = useStableCallback(handleRemoveFromQueue);
   const stableHandleHostFullscreenToggle = useStableCallback(() => hostFullscreenToggleRef.current?.());
+
+  // Auto-play the first queued song when a guest adds it to an idle room.
+  useEffect(() => {
+    const isRoomPlaybackIdle = !roomData?.playback?.videoId || roomData?.playback?.state === "idle";
+    if (!isHost || !currentRoomId || !isRoomPlaybackIdle) {
+      autoPlayAttemptedIdRef.current = null;
+      return;
+    }
+
+    const firstItem = queueItems[0];
+    if (!firstItem) return;
+
+    const autoPlayKey = `${currentRoomId}:${firstItem.id}:${firstItem.videoId}`;
+    if (autoPlayAttemptedIdRef.current === autoPlayKey) return;
+    autoPlayAttemptedIdRef.current = autoPlayKey;
+
+    stableHandlePlayNow(firstItem).catch((error) => {
+      console.warn("Could not auto-play the first queued song:", error);
+      if (autoPlayAttemptedIdRef.current === autoPlayKey) {
+        autoPlayAttemptedIdRef.current = null;
+      }
+    });
+  }, [isHost, currentRoomId, roomData?.playback?.videoId, roomData?.playback?.state, queueItems, stableHandlePlayNow]);
   const handleOpenQR = useCallback(() => setIsQROpen(true), []);
   const handleHostOpenSearch = useCallback(() => setHostMobileTab("search"), []);
   const handleHostSearchBack = useCallback(() => setHostMobileTab("queue"), []);

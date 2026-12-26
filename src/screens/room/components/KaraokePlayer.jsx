@@ -417,6 +417,22 @@ export const KaraokePlayer = ({
     setIsLocallyPaused(false);
   }, [playback?.state]);
 
+  const enterLandscapeFullscreen = async () => {
+    setIsFullscreen(true);
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } catch (e) {}
+
+    if (window.innerHeight > window.innerWidth) {
+      const locked = await tryLockLandscape();
+      setIsRotated(!locked);
+    } else {
+      setIsRotated(false);
+    }
+  };
+
   // Watch for phone physical rotation (resize / orientation change)
   useEffect(() => {
     const handleOrientation = () => {
@@ -447,16 +463,7 @@ export const KaraokePlayer = ({
     if (lastVideoIdRef.current && playback.videoId !== lastVideoIdRef.current) {
       lastVideoIdRef.current = playback.videoId;
       if (autoFullscreenEnabled && !isMobileSearchOpen) {
-        setIsFullscreen(true);
-        if (window.innerHeight > window.innerWidth) {
-          setIsRotated(true);
-        }
-        // Also attempt native Fullscreen if allowed
-        try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().catch(() => {});
-          }
-        } catch (e) {}
+        enterLandscapeFullscreen();
       }
     } else if (!lastVideoIdRef.current) {
       lastVideoIdRef.current = playback.videoId;
@@ -504,18 +511,11 @@ export const KaraokePlayer = ({
       lastRemoteTriggerRef.current = playback.memberFullscreenTrigger;
       if (playback.memberFullscreen) {
         if (isMobileSearchOpen) return;
-        setIsFullscreen(true);
-        if (window.innerHeight > window.innerWidth) {
-          setIsRotated(true);
-        }
-        try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            document.documentElement.requestFullscreen().catch(() => {});
-          }
-        } catch (e) {}
+        enterLandscapeFullscreen();
       } else {
         setIsFullscreen(false);
         setIsRotated(false);
+        unlockOrientation();
         try {
           if (document.fullscreenElement && document.exitFullscreen) {
             document.exitFullscreen().catch(() => {});
@@ -528,26 +528,49 @@ export const KaraokePlayer = ({
   // ==========================================
   // HOST REMOTE MUTE / UNMUTE LISTENER
   // ==========================================
+  const tryLockLandscape = async () => {
+    try {
+      if (window.screen?.orientation?.lock) {
+        await window.screen.orientation.lock("landscape");
+        return true;
+      }
+    } catch {}
+    return false;
+  };
+
+  const unlockOrientation = () => {
+    try {
+      window.screen?.orientation?.unlock?.();
+    } catch {}
+  };
+
+  const handleToggleRotate = async () => {
+    if (isRotated) {
+      setIsRotated(false);
+      unlockOrientation();
+      return;
+    }
+    const locked = await tryLockLandscape();
+    if (locked) {
+      setIsRotated(false);
+    } else {
+      setIsRotated(true);
+    }
+  };
+
   // Handle Fullscreen toggle
   const toggleFullscreen = () => {
     if (isFullscreen) {
       setIsFullscreen(false);
       setIsRotated(false);
+      unlockOrientation();
       try {
         if (document.fullscreenElement && document.exitFullscreen) {
           document.exitFullscreen().catch(() => {});
         }
       } catch (e) {}
     } else {
-      setIsFullscreen(true);
-      if (window.innerHeight > window.innerWidth) {
-        setIsRotated(true);
-      }
-      try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        }
-      } catch (e) {}
+      enterLandscapeFullscreen();
     }
   };
 
@@ -1089,26 +1112,24 @@ export const KaraokePlayer = ({
                 </button>
               )}
 
-              {!isHost && (
-                <button
-                  type="button"
-                  onClick={toggleMute}
-                  aria-label={isMuted ? "Bật tiếng" : "Tắt tiếng"}
-                  title={isMuted ? "Bật tiếng" : "Tắt tiếng"}
-                  className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-lg transition active:scale-95 sm:h-9 sm:w-9 ${
-                    isMuted
-                      ? "border-rose-400/30 bg-rose-500 text-white"
-                      : "border-white/15 bg-black/80 text-slate-200 hover:bg-slate-800"
-                  }`}
-                >
-                  {isMuted ? <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={isMuted ? "Bật tiếng" : "Tắt tiếng"}
+                title={isMuted ? "Bật tiếng" : "Tắt tiếng"}
+                className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-lg transition active:scale-95 sm:h-9 sm:w-9 ${
+                  isMuted
+                    ? "border-rose-400/30 bg-rose-500 text-white"
+                    : "border-white/15 bg-black/80 text-slate-200 hover:bg-slate-800"
+                }`}
+              >
+                {isMuted ? <VolumeX className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Volume2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+              </button>
 
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => setIsRotated(!isRotated)}
+                  onClick={handleToggleRotate}
                   aria-label={isRotated ? "Chuyển về khung dọc" : "Xoay ngang màn hình"}
                   title={isRotated ? "Chuyển về khung dọc" : "Xoay ngang màn hình để xem to nhất"}
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/80 text-slate-200 shadow-lg transition hover:bg-slate-800 sm:h-9 sm:w-9"

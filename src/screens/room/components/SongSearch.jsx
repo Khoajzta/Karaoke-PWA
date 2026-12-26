@@ -20,7 +20,6 @@ import {
 import {
   extractYouTubeId,
   fetchYouTubeOEmbed,
-  isKaraokeSearchResult,
   normalizeSearchQuery,
   searchYouTubeAPI
 } from "../../../utils/youtube";
@@ -121,7 +120,7 @@ export const SongSearch = React.memo(({
   const [favoritePulse, setFavoritePulse] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [includeKaraokeKeyword, setIncludeKaraokeKeyword] = useState(true);
-  const activeFavorites = isHost && !includeKaraokeKeyword ? nonKaraokeFavorites : karaokeFavorites;
+  const activeFavorites = !includeKaraokeKeyword ? nonKaraokeFavorites : karaokeFavorites;
   const { favorites, isFavorite, toggleFavorite } = activeFavorites;
   const [querySuggestions, setQuerySuggestions] = useState([]);
   const [suggestionsDismissed, setSuggestionsDismissed] = useState(false);
@@ -172,7 +171,7 @@ export const SongSearch = React.memo(({
   }, []);
 
   useEffect(() => {
-    const query = normalizeSearchQuery(searchQuery, !isHost || includeKaraokeKeyword).trim();
+    const query = normalizeSearchQuery(searchQuery, includeKaraokeKeyword).trim();
     if (activeTab !== "search" || suggestionsDismissed || query.length < 2 || extractYouTubeId(query)) {
       setQuerySuggestions([]);
       setIsLoadingSuggestions(false);
@@ -231,7 +230,7 @@ export const SongSearch = React.memo(({
       }
     }, 300);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [activeTab, includeKaraokeKeyword, isHost, searchQuery, suggestionsDismissed]);
+  }, [activeTab, includeKaraokeKeyword, searchQuery, suggestionsDismissed]);
 
   const toggleVoiceSearch = () => {
     if (isListening) {
@@ -393,7 +392,7 @@ export const SongSearch = React.memo(({
     const detectedId = extractYouTubeId(rawQuery);
     const query = detectedId
       ? rawQuery
-      : normalizeSearchQuery(rawQuery, !isHost || includeKaraokeKeyword);
+      : normalizeSearchQuery(rawQuery, includeKaraokeKeyword);
     if (!query) return;
     if (query !== searchQuery) setSearchQuery(query);
     searchControllerRef.current?.abort();
@@ -410,13 +409,8 @@ export const SongSearch = React.memo(({
         setSearchError("");
         const info = await fetchYouTubeOEmbed(detectedId, controller.signal);
         if (requestId === searchRequestIdRef.current) {
-          if (!isHost && !isKaraokeSearchResult(info)) {
-            setSearchResults([]);
-            setSearchError("Khách chỉ có thể tìm video Karaoke. Hãy tìm theo tên bài hát kèm từ Karaoke.");
-          } else {
-            setSearchResults([info]);
-            setSearchQuery("");
-          }
+          setSearchResults([info]);
+          setSearchQuery("");
         }
       } catch (err) {
         if (controller.signal.aborted || requestId !== searchRequestIdRef.current) return;
@@ -435,15 +429,12 @@ export const SongSearch = React.memo(({
       const apiKey = import.meta.env.VITE_YOUTUBE_API_KEY || "";
       setIsSearching(true);
       setSearchError("");
-      const results = await searchYouTubeAPI(query, apiKey, isHost ? includeKaraokeKeyword : true, {
+      const results = await searchYouTubeAPI(query, apiKey, includeKaraokeKeyword, {
         signal: controller.signal
       });
-      const visibleResults = isHost ? results : results.filter(isKaraokeSearchResult);
-      if (requestId === searchRequestIdRef.current) setSearchResults(visibleResults);
-      if (requestId === searchRequestIdRef.current && visibleResults.length === 0) {
-        setSearchError(isHost
-          ? "Không tìm thấy bài hát nào phù hợp."
-          : "Không tìm thấy video Karaoke. Khách chỉ xem kết quả có chữ Karaoke trong tiêu đề video.");
+      if (requestId === searchRequestIdRef.current) setSearchResults(results);
+      if (requestId === searchRequestIdRef.current && results.length === 0) {
+        setSearchError("Không tìm thấy bài hát nào phù hợp.");
       }
     } catch (err) {
       if (controller.signal.aborted || requestId !== searchRequestIdRef.current) return;
@@ -484,11 +475,6 @@ export const SongSearch = React.memo(({
       setUrlError("");
       const info = await fetchYouTubeOEmbed(videoId, controller.signal);
       if (requestId !== urlRequestIdRef.current) return;
-      if (!isHost && !isKaraokeSearchResult(info)) {
-        setUrlPreview(null);
-        setUrlError("Khách chỉ có thể dùng link video Karaoke. Hãy tìm theo tên bài hát kèm từ Karaoke.");
-        return;
-      }
       setUrlPreview(info);
     } catch (err) {
       if (controller.signal.aborted || requestId !== urlRequestIdRef.current) return;
@@ -566,15 +552,21 @@ export const SongSearch = React.memo(({
     setAddedId(item.videoId);
     setTimeout(() => setAddedId(null), 1500);
     clearTimeout(playToastTimerRef.current);
-    setPlayToast(null);
     clearTimeout(addToastTimerRef.current);
-    setAddedToast({
-      title: item.title,
-      position: queuedItem?.position ?? queuedItem?.order,
-      queueId: queuedItem?.id,
-      error: ""
-    });
-    addToastTimerRef.current = setTimeout(() => setAddedToast(null), 7000);
+    if (queuedItem?.autoPlayed) {
+      setAddedToast(null);
+      setPlayToast({ videoId: item.videoId, title: item.title, error: "" });
+      playToastTimerRef.current = setTimeout(() => setPlayToast(null), 5000);
+    } else {
+      setPlayToast(null);
+      setAddedToast({
+        title: item.title,
+        position: queuedItem?.position ?? queuedItem?.order,
+        queueId: queuedItem?.id,
+        error: ""
+      });
+      addToastTimerRef.current = setTimeout(() => setAddedToast(null), 7000);
+    }
     // clear URL preview if added from url tab
     if (activeTab === "url") {
       setUrlInput("");
@@ -672,7 +664,7 @@ export const SongSearch = React.memo(({
 
         <button
           onClick={() => setActiveTab("favorites")}
-          aria-label={`${isHost && !includeKaraokeKeyword ? "Nhạc thường yêu thích" : "Bài hát yêu thích"}, ${favorites.length}`}
+          aria-label={`${!includeKaraokeKeyword ? "Nhạc thường yêu thích" : "Bài hát yêu thích"}, ${favorites.length}`}
             className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
             activeTab === "favorites"
               ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-100 shadow-sm"
@@ -680,7 +672,7 @@ export const SongSearch = React.memo(({
           }`}
         >
           <Heart className="w-3.5 h-3.5" />
-          <span className="whitespace-nowrap text-center">{isHost && !includeKaraokeKeyword ? `Nhạc thường (${favorites.length})` : `Yêu thích (${favorites.length})`}</span>
+          <span className="whitespace-nowrap text-center">{!includeKaraokeKeyword ? `Nhạc thường (${favorites.length})` : `Yêu thích (${favorites.length})`}</span>
         </button>
 
         <button
@@ -723,7 +715,7 @@ export const SongSearch = React.memo(({
                   searchControllerRef.current = null;
                   setIsSearching(false);
                   setSuggestionsDismissed(false);
-                  setSearchQuery(normalizeSearchQuery(e.target.value, !isHost || includeKaraokeKeyword, true));
+                  setSearchQuery(normalizeSearchQuery(e.target.value, includeKaraokeKeyword, true));
                   setSearchResults([]);
                   setSearchError("");
                 }}
@@ -751,7 +743,7 @@ export const SongSearch = React.memo(({
             </div>
           </form>
 
-          {isHost && <div role="group" aria-label="Chế độ tìm kiếm" className="mb-2 flex flex-shrink-0 items-center gap-1.5">
+          <div role="group" aria-label="Chế độ tìm kiếm" className="mb-2 flex flex-shrink-0 items-center gap-1.5">
             <span className="mr-1 text-[11px] text-slate-400">Tìm:</span>
             <button
               type="button"
@@ -769,7 +761,7 @@ export const SongSearch = React.memo(({
             >
               Không karaoke
             </button>
-          </div>}
+          </div>
 
           {(isListening || isFinalizingSpeech) && (
             <div role="status" aria-live="polite" aria-atomic="true" className="-mt-1 mb-2 flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-2 text-[11px] text-red-200">
@@ -951,26 +943,24 @@ export const SongSearch = React.memo(({
 
       {activeTab === "favorites" && (
         <div className="song-search-tab-content flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pr-0.5 md:pr-1 min-h-0">
-          {isHost && (
-            <div role="group" aria-label="Danh sách yêu thích" className="mb-3 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                aria-pressed={includeKaraokeKeyword}
-                onClick={() => setIncludeKaraokeKeyword(true)}
-                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
-              >
-                Karaoke ({karaokeFavorites.favorites.length})
-              </button>
-              <button
-                type="button"
-                aria-pressed={!includeKaraokeKeyword}
-                onClick={() => setIncludeKaraokeKeyword(false)}
-                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${!includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
-              >
-                Nhạc thường ({nonKaraokeFavorites.favorites.length})
-              </button>
-            </div>
-          )}
+          <div role="group" aria-label="Danh sách yêu thích" className="mb-3 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              aria-pressed={includeKaraokeKeyword}
+              onClick={() => setIncludeKaraokeKeyword(true)}
+              className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+            >
+              Karaoke ({karaokeFavorites.favorites.length})
+            </button>
+            <button
+              type="button"
+              aria-pressed={!includeKaraokeKeyword}
+              onClick={() => setIncludeKaraokeKeyword(false)}
+              className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${!includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+            >
+              Nhạc thường ({nonKaraokeFavorites.favorites.length})
+            </button>
+          </div>
           {favorites.length === 0 ? (
             <div className="text-center py-8 text-slate-500 text-xs">
               <Heart className="w-8 h-8 mx-auto mb-2 opacity-40 text-emerald-400" />

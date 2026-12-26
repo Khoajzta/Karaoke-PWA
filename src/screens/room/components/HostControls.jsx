@@ -30,6 +30,7 @@ export const HostControls = ({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [scrubValue, setScrubValue] = useState(null);
+  const [isHostMuted, setIsHostMuted] = useState(false);
 
   useEffect(() => {
     setDuration(0);
@@ -39,6 +40,10 @@ export const HostControls = ({
   // Poll video time for progress bar display
   useEffect(() => {
     const timer = setInterval(() => {
+      const playerMuted = playerRef?.current?.isMuted?.();
+      if (typeof playerMuted === "boolean") {
+        setIsHostMuted((previous) => previous === playerMuted ? previous : playerMuted);
+      }
       if (playback?.state === "playing" && playback?.anchorServerTime) {
         const playerDuration = playerRef?.current?.getDuration?.();
         if (Number.isFinite(playerDuration) && playerDuration > 0) {
@@ -155,6 +160,20 @@ export const HostControls = ({
     });
   };
 
+  // Host toggles mute/unmute locally for the Host's own device
+  const handleToggleHostMute = () => {
+    const player = playerRef?.current;
+    if (!player) return;
+    const nextMuted = !isHostMuted;
+    try {
+      if (nextMuted) player.mute?.();
+      else player.unMute?.();
+      setIsHostMuted(nextMuted);
+    } catch (error) {
+      console.warn("Could not toggle host mute:", error);
+    }
+  };
+
   // Host remotely toggles Mute/Unmute for all connected Member devices
   const handleToggleMemberMute = async () => {
     if (!roomId) return;
@@ -268,6 +287,21 @@ export const HostControls = ({
             title="Tới 5 giây"
           >
             <FastForward className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleHostMute}
+            disabled={!hasVideo}
+            aria-label={isHostMuted ? "Bật âm thanh trên thiết bị host" : "Tắt âm thanh trên thiết bị host"}
+            aria-pressed={isHostMuted}
+            title={isHostMuted ? "Bật tiếng (Host)" : "Tắt tiếng (Host)"}
+            className={`host-control-icon flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border p-2 transition-all duration-200 disabled:pointer-events-none disabled:opacity-50 ${
+              isHostMuted
+                ? "border-rose-400/35 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30"
+                : "border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            {isHostMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
           </button>
           <button
             type="button"

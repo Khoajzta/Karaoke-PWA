@@ -658,6 +658,8 @@ export const KaraokePlayer = ({
 
         // Apply current playback state right away
         if (playback?.state === "playing") {
+          setIsLocallyPaused(false);
+          isLocallyPausedRef.current = false;
           applySharedPlayback();
         } else if (playback?.state === "paused") {
           p.pauseVideo();
@@ -859,7 +861,6 @@ export const KaraokePlayer = ({
   const handlePlayerStateChange = (event) => {
     if (isHost) {
       publishHostDuration(event.target);
-      return;
     }
     if (isLocallyPausedRef.current || playback?.state !== "playing") return;
 

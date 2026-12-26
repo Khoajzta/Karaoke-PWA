@@ -10,7 +10,8 @@ import {
   VolumeX,
   Maximize2,
   Minimize2,
-  Smartphone
+  Smartphone,
+  QrCode
 } from "lucide-react";
 import { rtdb, ref, update, getServerTime } from "../../../firebase/database";
 import { getFastestPlaybackTarget, PLAYBACK_COMMAND_LEAD_MS } from "../../../utils/playbackSync";
@@ -184,6 +185,15 @@ export const HostControls = ({
     });
   };
 
+  // Host toggles the room QR code overlay in fullscreen mode for everyone
+  const handleToggleFullscreenQR = async () => {
+    if (!roomId) return;
+    const isCurrentlyShown = playback?.showFullscreenQR !== false;
+    await update(ref(rtdb, `rooms/${roomId}/playback`), {
+      showFullscreenQR: !isCurrentlyShown
+    });
+  };
+
   const formatTime = (secs) => {
     const s = Math.floor(secs || 0);
     const m = Math.floor(s / 60);
@@ -203,6 +213,7 @@ export const HostControls = ({
   const isPlaying = playback?.state === "playing" && hasVideo;
   const isMemberFs = Boolean(playback?.memberFullscreen);
   const isMemberMuted = Boolean(playback?.memberMuted);
+  const isFullscreenQRShown = playback?.showFullscreenQR !== false;
 
   return (
     <div className="host-control-deck ambient-card flex flex-col gap-4 rounded-2xl p-3 shadow-xl sm:p-4">
@@ -382,6 +393,23 @@ export const HostControls = ({
                 <span className="whitespace-nowrap">Phóng to</span>
               </>
             )}
+          </button>
+
+          {/* Host Toggle for Fullscreen Room QR Overlay */}
+          <button
+            type="button"
+            onClick={handleToggleFullscreenQR}
+            aria-label={isFullscreenQRShown ? "Ẩn mã QR khi toàn màn hình" : "Hiện mã QR khi toàn màn hình"}
+            aria-pressed={isFullscreenQRShown}
+            title={isFullscreenQRShown ? "Bấm để ẩn mã QR ở góc trái khi toàn màn hình" : "Bấm để hiện mã QR ở góc trái khi toàn màn hình"}
+            className={`host-control-remote-button flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-2 text-[10px] font-bold transition-all duration-200 active:scale-[0.99] sm:px-2.5 sm:py-2.5 sm:text-xs ${
+              isFullscreenQRShown
+                ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/35 hover:bg-emerald-500/25"
+                : "bg-white/5 hover:bg-white/10 text-slate-400 border-white/10"
+            }`}
+          >
+            <QrCode className="h-3.5 w-3.5 flex-shrink-0" />
+            <span className="whitespace-nowrap">{isFullscreenQRShown ? "QR: Bật" : "QR: Tắt"}</span>
           </button>
         </div>
       </div>

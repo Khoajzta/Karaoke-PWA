@@ -11,8 +11,10 @@ import {
   Expand,
   Mic2,
   VideoOff,
-  Search
+  Search,
+  QrCode
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { getServerTime, getServerTimeOffset, rtdb, ref, update } from "../../../firebase/database";
 import { getFastestPlaybackTarget, PLAYBACK_COMMAND_LEAD_MS } from "../../../utils/playbackSync";
 
@@ -64,7 +66,35 @@ export const KaraokePlayer = ({
   const promptRef = useRef(null);
   const [isRotated, setIsRotated] = useState(false);
   const [autoFullscreenEnabled, setAutoFullscreenEnabled] = useState(true);
+  const [localQRVisibleOverride, setLocalQRVisibleOverride] = useState(null);
+  const [fullscreenQRSize, setFullscreenQRSize] = useState(() => window.innerWidth < 640 ? 45 : 152);
+  const [isFullscreenQRMenuOpen, setIsFullscreenQRMenuOpen] = useState(false);
   const lastVideoIdRef = useRef(playback?.videoId);
+
+  useEffect(() => {
+    setLocalQRVisibleOverride(null);
+  }, [playback?.showFullscreenQR]);
+
+  const showFullscreenQR = localQRVisibleOverride !== null
+    ? localQRVisibleOverride
+    : playback?.showFullscreenQR !== false;
+
+  const handleToggleFullscreenQR = () => {
+    const nextVisible = !showFullscreenQR;
+    setIsFullscreenQRMenuOpen(false);
+    if (isHost && roomId) {
+      setLocalQRVisibleOverride(null);
+      update(ref(rtdb, `rooms/${roomId}/playback`), {
+        showFullscreenQR: nextVisible
+      }).catch((error) => console.warn("Could not toggle fullscreen QR:", error));
+    } else {
+      setLocalQRVisibleOverride(nextVisible);
+    }
+  };
+
+  useEffect(() => {
+    if (!isFullscreen) setIsFullscreenQRMenuOpen(false);
+  }, [isFullscreen]);
 
   useEffect(() => {
     setShowChooseSongPrompt(false);
@@ -1068,8 +1098,72 @@ export const KaraokePlayer = ({
             </div>
           )}
 
+          {isFullscreen && roomId && showFullscreenQR && (
+            <div className="pointer-events-none absolute left-2 top-2 z-[120] flex flex-col items-center gap-1.5 rounded-2xl border border-white/20 bg-white p-2 shadow-2xl sm:left-3 sm:top-3 sm:p-2.5">
+              <QRCodeSVG
+                value={`${window.location.origin}${window.location.pathname}?room=${roomId}`}
+                size={fullscreenQRSize}
+                level="M"
+                includeMargin={false}
+                style={{ width: fullscreenQRSize, height: fullscreenQRSize }}
+              />
+              <span className="font-mono text-xs font-black leading-none tracking-wider text-slate-900 sm:text-sm">
+                #{roomId}
+              </span>
+            </div>
+          )}
+
           {isFullscreen && (
             <div className="absolute right-2 top-2 z-[120] flex items-center gap-1.5 sm:right-3 sm:top-3 sm:gap-2">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsFullscreenQRMenuOpen((isOpen) => !isOpen)}
+                  aria-label="Tùy chỉnh mã QR phòng"
+                  aria-expanded={isFullscreenQRMenuOpen}
+                  aria-controls="fullscreen-qr-menu"
+                  title="Tùy chỉnh mã QR phòng"
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border shadow-lg transition active:scale-95 sm:h-9 sm:w-9 ${
+                    isFullscreenQRMenuOpen || showFullscreenQR
+                      ? "border-emerald-400/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+                      : "border-white/15 bg-black/80 text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  <QrCode className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>
+
+                {isFullscreenQRMenuOpen && (
+                  <div
+                    id="fullscreen-qr-menu"
+                    className="absolute right-0 top-full mt-2 flex w-48 flex-col gap-2 rounded-xl border border-white/15 bg-slate-950/95 p-3 text-white shadow-2xl backdrop-blur sm:w-56"
+                  >
+                    <label htmlFor="fullscreen-qr-size" className="flex items-center justify-between gap-3 text-xs font-semibold">
+                      <span>Kích thước QR</span>
+                      <span aria-live="polite" className="font-mono text-emerald-300">{fullscreenQRSize} px</span>
+                    </label>
+                    <input
+                      id="fullscreen-qr-size"
+                      type="range"
+                      min="45"
+                      max="256"
+                      step="1"
+                      value={fullscreenQRSize}
+                      onChange={(event) => setFullscreenQRSize(Number(event.target.value))}
+                      aria-valuetext={`${fullscreenQRSize} pixel`}
+                      className="h-5 w-full cursor-pointer accent-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleToggleFullscreenQR}
+                      aria-label={showFullscreenQR ? "Tắt mã QR phòng" : "Bật mã QR phòng"}
+                      className="min-h-9 rounded-lg border border-white/10 bg-white/5 px-3 text-left text-xs font-semibold transition hover:bg-white/10"
+                    >
+                      {showFullscreenQR ? "Tắt mã QR" : "Bật mã QR"}
+                    </button>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={toggleFullscreen}

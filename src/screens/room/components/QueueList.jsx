@@ -237,9 +237,9 @@ export const QueueList = React.memo(({
                 aria-expanded={isLimitOpen}
                 aria-controls={limitSettingsId}
                 title="Giới hạn bài đang chờ mỗi người"
-                className="flex min-h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-slate-300 transition-colors duration-200 hover:bg-white/10 hover:text-white"
+                className="queue-limit-trigger flex min-h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2 text-[10px] font-semibold text-slate-300 transition-colors duration-200 hover:bg-white/10 hover:text-white"
               >
-                <Settings2 className="h-3.5 w-3.5 text-emerald-300" />
+                <Settings2 className="h-4 w-4 text-emerald-300" />
                 <span className="hidden sm:inline">{queueLimit} bài/người</span>
               </button>
               {isLimitOpen && (

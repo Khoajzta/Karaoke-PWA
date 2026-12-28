@@ -805,7 +805,7 @@ export function App() {
 
   // Any player can advance on video end. Each device transacts against the
   // same playback record, so only the first request for the ended video wins.
-  const handleNextSong = async (endedAt, endedVideoId) => {
+  const handleNextSong = async (_endedAt, endedVideoId) => {
     if (!currentRoomId || !user?.uid) return;
     const expectedVideoId = endedVideoId || (isHost ? roomData?.playback?.videoId : null);
     if (!expectedVideoId && !isHost) return;
@@ -824,7 +824,8 @@ export function App() {
 
       let nextEntry = getRoomQueueItems(room)[0] || null;
       // A manual host skip with an empty queue should leave the current song
-      // alone. Automatic song-end requests still pause at the reported end time.
+      // alone. Natural completion moves playback to idle so a newly queued song
+      // can start automatically.
       if (isHost && !endedVideoId && !nextEntry) return;
 
       const playbackRef = ref(rtdb, `rooms/${currentRoomId}/playback`);
@@ -896,8 +897,12 @@ export function App() {
 
         return {
           ...latestPlayback,
-          state: "paused",
-          pausedAt: typeof endedAt === "number" ? endedAt : latestPlayback.pausedAt || 0,
+          videoId: null,
+          title: "",
+          state: "idle",
+          anchorServerTime: null,
+          pausedAt: 0,
+          duration: null,
           advanceToken: requestToken
         };
       });
@@ -968,7 +973,10 @@ export function App() {
     }
 
     const firstItem = queueItems[0];
-    if (!firstItem) return;
+    if (!firstItem) {
+      autoPlayAttemptedIdRef.current = null;
+      return;
+    }
 
     const autoPlayKey = `${currentRoomId}:${firstItem.id}:${firstItem.videoId}`;
     if (autoPlayAttemptedIdRef.current === autoPlayKey) return;
@@ -1088,13 +1096,13 @@ export function App() {
               <span>Đang tải giao diện phòng...</span>
             </div>
           )}>
-          <div className="flex min-h-0 flex-1 max-w-none w-full mx-auto p-3 md:p-6 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 max-w-none w-full mx-auto p-3 md:p-6 flex-col">
             {/* Host Layout: Responsive 2-column on PC, Tab-based on Mobile */}
             {isHost ? (
-              <div className="flex flex-col flex-1 pb-16 lg:pb-0">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-start">
+              <div className="flex min-w-0 flex-col flex-1 pb-16 lg:pb-0">
+                <div className="grid min-w-0 grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-start">
                   {/* Left Column (Desktop 8 cols, Mobile 1 col): Player, Controls & Mobile Tabs */}
-                  <div className="lg:col-span-8 flex flex-col space-y-3">
+                  <div className="min-w-0 lg:col-span-8 flex flex-col space-y-3">
                     <ErrorBoundary>
                       <KaraokePlayer
                         roomId={currentRoomId}
@@ -1124,10 +1132,10 @@ export function App() {
                     />
 
                     {/* Mobile Host Tab Switcher (<lg only) */}
-                    <div className="lg:hidden flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+                    <div className="tab-frame mobile-room-tabs lg:hidden flex w-full min-w-0 items-stretch gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">
                       <button
                         onClick={() => setHostMobileTab("queue")}
-                        className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
+                        className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                           hostMobileTab === "queue"
                             ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/15"
                             : "text-slate-400 hover:text-white"
@@ -1139,7 +1147,7 @@ export function App() {
 
                       <button
                         onClick={() => setHostMobileTab("search")}
-                        className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
+                        className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg text-xs font-semibold transition-colors ${
                           hostMobileTab === "search"
                             ? "bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/15"
                             : "text-slate-400 hover:text-white"
@@ -1241,9 +1249,9 @@ export function App() {
               </div>
             ) : (
               /* Member UX Layout (Responsive for Mobile & Desktop - Single Player Instance) */
-              <div className="grid min-h-0 grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch -mb-3 md:-mb-6 pb-[env(safe-area-inset-bottom)] lg:mb-0 lg:items-start lg:pb-6">
+              <div className="grid min-h-0 min-w-0 grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch -mb-3 md:-mb-6 pb-[env(safe-area-inset-bottom)] lg:mb-0 lg:items-start lg:pb-6">
                 {/* Left/Top: KaraokePlayer & Mobile Tabs */}
-                <div className="lg:col-span-8 flex min-h-0 flex-1 flex-col space-y-4">
+                <div className="min-w-0 lg:col-span-8 flex min-h-0 flex-1 flex-col space-y-4">
                   <div className={isPlayerFullscreen ? "relative z-50" : "sticky top-14 z-30 bg-slate-950 pb-2 -mx-3 px-3 lg:static lg:bg-transparent lg:pb-0 lg:mx-0 lg:px-0"}>
                     <ErrorBoundary>
                       <KaraokePlayer
@@ -1261,10 +1269,10 @@ export function App() {
                     </ErrorBoundary>
 
                     {/* Mobile Tab Switcher (<lg only) */}
-                    <div className="lg:hidden flex bg-slate-900 p-1 rounded-xl mt-3 border border-slate-800">
+                    <div className="tab-frame mobile-room-tabs lg:hidden flex w-full min-w-0 items-stretch gap-1 bg-slate-900 p-1 rounded-xl mt-3 border border-slate-800">
                       <button
                         onClick={() => setMobileTab("queue")}
-                        className={`flex min-h-11 flex-1 items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                        className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-semibold transition-colors ${
                           mobileTab === "queue"
                             ? "bg-emerald-500 text-slate-950 shadow-md"
                             : "text-slate-400 hover:text-white"
@@ -1276,7 +1284,7 @@ export function App() {
 
                       <button
                         onClick={() => setMobileTab("search")}
-                        className={`flex min-h-11 flex-1 items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                        className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-semibold transition-colors ${
                           mobileTab === "search"
                             ? "bg-emerald-500 text-slate-950 shadow-md"
                             : "text-slate-400 hover:text-white"

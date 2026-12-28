@@ -61,7 +61,7 @@ export const HostControls = ({
           setDuration((previous) => Math.abs(previous - playerDuration) > 0.5 ? playerDuration : previous);
         }
         setCurrentTime(playback.pausedAt);
-      } else if (!playback?.videoId) {
+      } else if (!playback?.videoId || playback?.state === "idle") {
         setDuration(0);
         setCurrentTime(0);
       }
@@ -234,7 +234,7 @@ export const HostControls = ({
           onKeyUp={commitScrub}
           onBlur={commitScrub}
           className="host-control-seek media-seek h-1.5 min-w-16 flex-1 cursor-pointer accent-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-          style={{ background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${progressPercent}%, rgba(255,255,255,0.14) ${progressPercent}%, rgba(255,255,255,0.14) 100%)` }}
+          style={{ background: `linear-gradient(to right, var(--color-accent) 0%, var(--color-accent) ${progressPercent}%, rgba(115,124,140,0.22) ${progressPercent}%, rgba(115,124,140,0.22) 100%)` }}
         />
         <span className="host-control-time host-control-time--duration w-9 font-mono text-[10px] text-slate-400 sm:w-10 sm:text-xs">
           {formatTime(duration)}

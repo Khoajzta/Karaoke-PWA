@@ -97,7 +97,7 @@ export const KaraokePlayer = ({
   }, [isFullscreen]);
 
   useEffect(() => {
-    setShowChooseSongPrompt(false);
+    if (playback?.videoId) setShowChooseSongPrompt(false);
     setPlayerCurrentTime(0);
     setPlayerDuration(0);
   }, [playback?.videoId]);
@@ -336,7 +336,7 @@ export const KaraokePlayer = ({
         safeCall((player) => {
           if (playback?.state !== "playing") {
             player.pauseVideo();
-            if (Number.isFinite(playback?.pausedAt)) {
+            if (playback?.state === "paused" && Number.isFinite(playback?.pausedAt)) {
               const currentTime = player.getCurrentTime();
               const difference = playback.pausedAt - currentTime;
               if (Number.isFinite(currentTime) && Math.abs(difference) > 0.75) {
@@ -438,8 +438,14 @@ export const KaraokePlayer = ({
 
   // Keep track of playback state
   useEffect(() => {
+    const previousState = lastStateRef.current;
+    if (playback?.state === "playing") {
+      setShowChooseSongPrompt(false);
+    } else if (previousState === "playing" && playback?.state === "idle" && !playback?.videoId) {
+      setShowChooseSongPrompt(true);
+    }
     lastStateRef.current = playback?.state || "paused";
-  }, [playback?.state]);
+  }, [playback?.state, playback?.videoId]);
 
   useEffect(() => {
     if (playback?.state === "playing" || !isLocallyPausedRef.current) return;
@@ -691,9 +697,9 @@ export const KaraokePlayer = ({
           setIsLocallyPaused(false);
           isLocallyPausedRef.current = false;
           applySharedPlayback();
-        } else if (playback?.state === "paused") {
+        } else if (playback?.state === "paused" || playback?.state === "idle") {
           p.pauseVideo();
-          if (typeof playback.pausedAt === "number") {
+          if (playback?.state === "paused" && typeof playback.pausedAt === "number") {
             p.seekTo(playback.pausedAt, true);
           }
         }
@@ -724,7 +730,10 @@ export const KaraokePlayer = ({
     }
 
     safeCall((player) => {
-      if (playback.state === "paused") {
+      if (playback.state === "idle") {
+        player.pauseVideo();
+        setSyncStatus("Chờ bài mới");
+      } else if (playback.state === "paused") {
         player.pauseVideo();
         if (typeof playback.pausedAt === "number") {
           const current = player.getCurrentTime();
@@ -1011,9 +1020,11 @@ export const KaraokePlayer = ({
 
   if (!playback?.videoId) {
     return (
-      <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-indigo-400/20 bg-slate-950 p-6 text-center shadow-xl md:rounded-3xl">
+      <div className={isFullscreen
+        ? "player-fullscreen fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-black p-6 text-center animate-fade-in"
+        : "relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-indigo-400/20 bg-slate-950 p-6 text-center shadow-xl md:rounded-3xl"}>
         <div className="player-empty-glow pointer-events-none absolute inset-0" />
-        <div className="audio-wave relative mb-5 flex h-12 items-center justify-center gap-1" aria-hidden="true">
+        <div className={`audio-wave relative mb-5 flex h-12 items-center justify-center gap-1 ${isFullscreen ? "scale-150" : ""}`} aria-hidden="true">
           {Array.from({ length: 25 }, (_, index) => (
             <span
               key={index}
@@ -1040,6 +1051,38 @@ export const KaraokePlayer = ({
             <span>Tìm bài hát ngay</span>
           </button>
         )}
+        {isFullscreen && roomId && showFullscreenQR && (
+          <div className="pointer-events-none absolute left-2 top-2 z-[120] flex flex-col items-center gap-1.5 rounded-2xl border border-white/20 bg-white p-2 shadow-2xl sm:left-3 sm:top-3 sm:p-2.5">
+            <QRCodeSVG
+              value={`${window.location.origin}${window.location.pathname}?room=${roomId}`}
+              size={fullscreenQRSize}
+              level="M"
+              includeMargin={false}
+              style={{ width: fullscreenQRSize, height: fullscreenQRSize }}
+            />
+            <span className="font-mono text-xs font-black leading-none tracking-wider text-slate-900 sm:text-sm">#{roomId}</span>
+          </div>
+        )}
+        {isFullscreen && (
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label="Thu nhỏ màn hình"
+            title="Thu nhỏ màn hình"
+            className="absolute right-2 top-2 z-[120] flex min-h-8 items-center gap-1 rounded-full border border-white/15 bg-black/80 px-2 py-1 text-[10px] font-bold text-white shadow-lg transition hover:bg-slate-800 active:scale-95 sm:right-3 sm:top-3 sm:min-h-9 sm:gap-1.5 sm:px-2.5 sm:text-xs"
+          >
+            <Minimize2 className="h-3.5 w-3.5 text-emerald-300 sm:h-4 sm:w-4" />
+            <span>Thu nhỏ</span>
+          </button>
+        )}
+        {isFullscreen && shouldShowChooseSongPrompt && (
+          <>
+            <div className="absolute inset-0 z-[114] bg-black pointer-events-none" />
+            <div ref={promptRef} className="absolute left-0 top-0 z-[115] pointer-events-none rounded-2xl border-2 border-amber-300 bg-black/90 px-6 py-4 text-center text-2xl font-black text-amber-200 shadow-[0_0_30px_rgba(251,191,36,0.7)] sm:px-10 sm:py-6 sm:text-4xl">
+              Vui lòng chọn bài mới
+            </div>
+          </>
+        )}
       </div>
     );
   }
@@ -1048,6 +1091,7 @@ export const KaraokePlayer = ({
     <div className="w-full flex flex-col space-y-2">
       {/* Video Container (Normal or 100% Fullscreen Theater Mode) */}
       <div 
+        data-media-surface="true"
         className={
           isFullscreen
             ? "player-fullscreen fixed inset-0 z-[100] bg-black flex items-center justify-center overflow-hidden animate-fade-in"
@@ -1276,7 +1320,7 @@ export const KaraokePlayer = ({
       </div>
 
       {!isHost && !isFullscreen && (
-        <div className="w-full rounded-2xl border border-white/10 bg-slate-900/70 p-1">
+        <div className="player-control-panel w-full rounded-2xl border border-white/10 bg-slate-900/70 p-1">
           <div className="flex items-center gap-2 px-1 py-1.5">
             <span className="w-9 flex-shrink-0 text-right font-mono text-[10px] text-emerald-300">{formattedCurrentTime}</span>
             <div

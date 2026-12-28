@@ -231,7 +231,7 @@ export const LicenseAdminPanel = ({ open, onClose }) => {
           </button>
         </div>
 
-        <div role="tablist" aria-label="Khu vực quản trị" className="flex flex-shrink-0 gap-2 border-b border-slate-800 px-4 py-2 sm:px-6">
+        <div role="tablist" aria-label="Khu vực quản trị" className="tab-frame mx-4 mb-2 flex flex-shrink-0 gap-2 rounded-xl border border-white/10 bg-slate-950/50 p-1 sm:mx-6">
           <button
             type="button"
             role="tab"

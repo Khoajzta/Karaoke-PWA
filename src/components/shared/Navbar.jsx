@@ -189,7 +189,7 @@ export const Navbar = React.memo(({
 
   return (
     <header className="sticky top-0 z-40 border-b border-indigo-400/20 bg-slate-900 px-2 py-1.5 sm:px-4 sm:py-2.5">
-      <div className={`mx-auto flex items-center justify-between gap-1 sm:gap-2 ${roomId ? "w-full max-w-none" : "max-w-7xl"}`}>
+      <div className={`mx-auto flex min-w-0 items-center justify-between gap-1 sm:gap-2 ${roomId ? "w-full max-w-none" : "max-w-7xl"}`}>
 
         {/* Brand */}
         <div className="flex flex-shrink-0 items-center gap-2">
@@ -205,15 +205,15 @@ export const Navbar = React.memo(({
 
         {/* Center: Room & Sync Info (if in room) */}
         {roomId && (
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-2">
+          <div className="navbar-room-center flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-2">
             {/* Room code badge */}
-            <div className="flex h-9 min-w-0 items-center gap-0.5 rounded-xl border border-white/10 bg-white/5 px-1 text-xs sm:gap-1 sm:px-2">
-              <span className="truncate font-mono text-[11px] font-bold tracking-wider text-emerald-300 sm:text-xs">#{roomId}</span>
+            <div className="room-code-badge flex h-9 min-w-0 items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-1 text-xs sm:px-2">
+              <span className="room-code-value min-w-0 flex-1 truncate font-mono text-[11px] font-bold tracking-wider text-emerald-300 sm:text-xs">#{roomId}</span>
               <button
                 onClick={handleCopyRoom}
                 aria-label="Sao chép liên kết mời"
                 title="Sao chép link mời"
-                className="w-8 h-8 sm:w-auto sm:h-auto sm:p-1 flex items-center justify-center hover:text-white text-slate-400 transition flex-shrink-0 rounded-lg hover:bg-slate-700/70"
+                className="room-code-action flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-700/70 hover:text-white"
               >
                 {copied ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-400" /> : <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5" />}
               </button>
@@ -221,7 +221,7 @@ export const Navbar = React.memo(({
                 onClick={onOpenQR}
                 aria-label="Mở mã QR phòng"
                 title="Mã QR phòng"
-                className="w-8 h-8 sm:w-auto sm:h-auto sm:p-1 flex items-center justify-center hover:text-white text-slate-400 transition flex-shrink-0 rounded-lg hover:bg-slate-700/70"
+                className="room-code-action flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-700/70 hover:text-white"
               >
                 <QrCode className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-300" />
               </button>

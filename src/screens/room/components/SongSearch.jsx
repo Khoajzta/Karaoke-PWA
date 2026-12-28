@@ -641,14 +641,14 @@ export const SongSearch = React.memo(({
           type="button"
           onClick={onBack}
           aria-label="Quay lại"
-          className="mobile-search-back hidden min-h-11 flex-shrink-0 items-center gap-0.5 -ml-2.5 mb-2 px-2.5 rounded-xl text-emerald-300 active:bg-emerald-500/10 transition-colors"
+          className="mobile-search-back hidden min-h-11 flex-shrink-0 items-center -ml-2.5 mb-2 px-2.5 text-emerald-300 transition-opacity active:opacity-70"
         >
           <ChevronLeft className="w-7 h-7 -ml-1" strokeWidth={2.75} aria-hidden="true" />
           <span className="text-[17px] font-medium tracking-tight">Quay lại</span>
         </button>
       )}
       {/* Tab Switcher */}
-      <div className="mb-3 flex flex-shrink-0 items-stretch gap-1 rounded-xl border border-white/10 bg-slate-950/50 p-1.5 lg:gap-1.5">
+      <div className="tab-frame mb-3 flex flex-shrink-0 items-stretch gap-1 rounded-xl border border-white/10 bg-slate-950/50 p-1.5 lg:gap-1.5">
         <button
           onClick={() => setActiveTab("search")}
           aria-label="Tìm kiếm bài hát"
@@ -1030,7 +1030,7 @@ export const SongSearch = React.memo(({
                 placeholder="Dán link (VD: youtube.com/watch?v=... hoặc youtu.be/...)"
                 value={urlInput}
                 onChange={handleUrlChange}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-24 py-3 text-base text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-28 py-3 text-base text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400"
               />
               <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1">
                 <button
@@ -1038,7 +1038,7 @@ export const SongSearch = React.memo(({
                   onClick={handlePasteClipboard}
                   aria-label="Dán liên kết từ clipboard"
                   title="Dán từ Clipboard"
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-[10px] text-slate-400 transition hover:bg-slate-800 hover:text-white"
+                  className="url-clipboard-button flex min-h-9 min-w-9 items-center justify-center rounded-lg p-1 text-[10px] text-slate-400 transition hover:bg-slate-800 hover:text-white"
                 >
                   <ClipboardPaste className="w-3.5 h-3.5 text-emerald-300" />
                 </button>

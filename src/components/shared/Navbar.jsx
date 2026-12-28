@@ -452,7 +452,7 @@ export const Navbar = React.memo(({
                       {uidCopied ? <Check className="w-4 h-4 flex-shrink-0 text-emerald-400" /> : <Copy className="w-4 h-4 flex-shrink-0 text-slate-400" />}
                       <span>{uidCopied ? "Đã sao chép UID" : "Sao chép UID"}</span>
                     </button>}
-                    {user && !user.isAnonymous && (
+                    {user && (
                       <button
                         type="button"
                         onClick={handleAccountLogout}

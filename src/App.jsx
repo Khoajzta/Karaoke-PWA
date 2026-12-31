@@ -720,11 +720,13 @@ export function App() {
         throw new Error("Không thể xếp thứ tự bài hát. Vui lòng thử lại.");
       }
       const order = sequenceResult.snapshot.val();
+      const customSingerName = isHost ? String(song.addedBy || "").trim() : "";
+      const defaultAdderName = roomData?.members?.[user.uid]?.name || user.displayName || (isHost ? "Host" : "Khách");
       const queueItem = {
         videoId: song.videoId,
         title: song.title,
         thumbnail: song.thumbnail,
-        addedBy: roomData?.members?.[user.uid]?.name || song.addedBy || user.displayName || "Khách",
+        addedBy: customSingerName || defaultAdderName,
         addedByUid: user.uid,
         order,
         createdAt: getServerTime()
@@ -1112,6 +1114,7 @@ export function App() {
                         externalPlayerRef={hostPlayerRef}
                         playback={roomData?.playback}
                         nextSongTitle={queueItems[0]?.title}
+                        nextSongSinger={queueItems[0]?.addedBy}
                         onSongEnd={stableHandleNextSong}
                         onFullscreenChange={setIsPlayerFullscreen}
                         fullscreenToggleRef={hostFullscreenToggleRef}
@@ -1176,6 +1179,7 @@ export function App() {
                       {hostMobileTab === "search" && (
                         <SongSearch
                           isHost={true}
+                          hostName={roomData?.members?.[user?.uid]?.name || user?.displayName || "Host"}
                           queueSlotsUsed={queueSlotsUsed}
                           queueLimit={maxSongsPerMember}
                           onBack={handleHostSearchBack}
@@ -1196,6 +1200,7 @@ export function App() {
                     <div className={`min-h-0 overflow-hidden transition-all duration-200 ${isDesktopQueueCollapsed ? "flex-1" : "flex-[1.15]"}`}>
                       <SongSearch
                         isHost={true}
+                        hostName={roomData?.members?.[user?.uid]?.name || user?.displayName || "Host"}
                         queueSlotsUsed={queueSlotsUsed}
                         queueLimit={maxSongsPerMember}
                         onAddToQueue={stableHandleAddToQueue}
@@ -1262,6 +1267,7 @@ export function App() {
                         videoDisabled={Boolean(roomData?.memberVideoDisabled?.[user?.uid])}
                         playback={roomData?.playback}
                         nextSongTitle={queueItems[0]?.title}
+                        nextSongSinger={queueItems[0]?.addedBy}
                         onSongEnd={stableHandleNextSong}
                         onFullscreenChange={setIsPlayerFullscreen}
                         isMobileSearchOpen={mobileTab === "search"}

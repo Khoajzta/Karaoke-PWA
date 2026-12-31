@@ -25,6 +25,7 @@ import {
 } from "../../../utils/youtube";
 import { useAuth } from "../../../context/AuthContext";
 import { useFavorites } from "../../../hooks/useFavorites";
+import { SingerNameDialog } from "./SingerNameDialog";
 
 const POPULAR_KARAOKE_SEARCHES = [
   "Như ngày hôm qua karaoke",
@@ -101,6 +102,7 @@ const cacheSuggestions = (query, matches) => {
 
 export const SongSearch = React.memo(({
   isHost,
+  hostName,
   onAddToQueue,
   onUndoAdd,
   onPlayNow,
@@ -112,6 +114,7 @@ export const SongSearch = React.memo(({
   onSearchResultsChange
 }) => {
   const { user } = useAuth();
+  const defaultHostName = (hostName || user?.displayName || "Host").trim() || "Host";
   const queueLimitReached = queueSlotsUsed >= queueLimit;
   const queueLimitMessage = `Đã đủ ${queueLimit} bài đang chờ (${queueSlotsUsed}/${queueLimit}). Hãy đợi một bài được phát hoặc nhờ host tăng giới hạn.`;
   const karaokeFavorites = useFavorites(user?.uid);
@@ -156,6 +159,8 @@ export const SongSearch = React.memo(({
   const [playToast, setPlayToast] = useState(null);
   const [favoriteToast, setFavoriteToast] = useState(null);
   const [isUndoingAdd, setIsUndoingAdd] = useState(false);
+  const [pendingSingerSong, setPendingSingerSong] = useState(null);
+  const [singerNameInput, setSingerNameInput] = useState("");
   const addToastTimerRef = useRef(null);
   const playToastTimerRef = useRef(null);
   const favoriteToastTimerRef = useRef(null);
@@ -539,39 +544,40 @@ export const SongSearch = React.memo(({
     }
   };
 
-  const handleAdd = async (item) => {
+  const submitAdd = async (item, singerName = "") => {
     try {
       if (queueLimitReached) throw new Error(queueLimitMessage);
+      const trimmedSingerName = singerName.trim();
       const queuedItem = await onAddToQueue({
-      videoId: item.videoId,
-      title: item.title,
-      thumbnail: item.thumbnail,
-      addedBy: user?.displayName || "Khách",
-      addedByUid: user?.uid || "anon"
-      });
-    setAddedId(item.videoId);
-    setTimeout(() => setAddedId(null), 1500);
-    clearTimeout(playToastTimerRef.current);
-    clearTimeout(addToastTimerRef.current);
-    if (queuedItem?.autoPlayed) {
-      setAddedToast(null);
-      setPlayToast({ videoId: item.videoId, title: item.title, error: "" });
-      playToastTimerRef.current = setTimeout(() => setPlayToast(null), 5000);
-    } else {
-      setPlayToast(null);
-      setAddedToast({
+        videoId: item.videoId,
         title: item.title,
-        position: queuedItem?.position ?? queuedItem?.order,
-        queueId: queuedItem?.id,
-        error: ""
+        thumbnail: item.thumbnail,
+        addedBy: trimmedSingerName || (isHost ? "" : (user?.displayName || "Khách")),
+        addedByUid: user?.uid || "anon"
       });
-      addToastTimerRef.current = setTimeout(() => setAddedToast(null), 7000);
-    }
-    // clear URL preview if added from url tab
-    if (activeTab === "url") {
-      setUrlInput("");
-      setUrlPreview(null);
-    }
+      setAddedId(item.videoId);
+      setTimeout(() => setAddedId(null), 1500);
+      clearTimeout(playToastTimerRef.current);
+      clearTimeout(addToastTimerRef.current);
+      if (queuedItem?.autoPlayed) {
+        setAddedToast(null);
+        setPlayToast({ videoId: item.videoId, title: item.title, error: "" });
+        playToastTimerRef.current = setTimeout(() => setPlayToast(null), 5000);
+      } else {
+        setPlayToast(null);
+        setAddedToast({
+          title: item.title,
+          position: queuedItem?.position ?? queuedItem?.order,
+          queueId: queuedItem?.id,
+          error: ""
+        });
+        addToastTimerRef.current = setTimeout(() => setAddedToast(null), 7000);
+      }
+      // clear URL preview if added from url tab
+      if (activeTab === "url") {
+        setUrlInput("");
+        setUrlPreview(null);
+      }
     } catch (error) {
       clearTimeout(addToastTimerRef.current);
       setAddedToast({
@@ -580,6 +586,42 @@ export const SongSearch = React.memo(({
       });
       addToastTimerRef.current = setTimeout(() => setAddedToast(null), 7000);
     }
+  };
+
+  const handleAdd = async (item) => {
+    if (queueLimitReached) {
+      clearTimeout(addToastTimerRef.current);
+      setAddedToast({
+        title: item.title,
+        error: queueLimitMessage
+      });
+      addToastTimerRef.current = setTimeout(() => setAddedToast(null), 7000);
+      return;
+    }
+
+    if (isHost && includeKaraokeKeyword && activeTab !== "url") {
+      setSingerNameInput("");
+      setPendingSingerSong(item);
+      return;
+    }
+
+    await submitAdd(item, "");
+  };
+
+  const handleConfirmSingerAdd = async (e) => {
+    e.preventDefault();
+    const song = pendingSingerSong;
+    const singerName = singerNameInput;
+    setPendingSingerSong(null);
+    setSingerNameInput("");
+    if (song) {
+      await submitAdd(song, singerName);
+    }
+  };
+
+  const handleCloseSingerDialog = () => {
+    setPendingSingerSong(null);
+    setSingerNameInput("");
   };
 
   const handleUndoAdd = async () => {
@@ -1208,6 +1250,15 @@ export const SongSearch = React.memo(({
           </div>
         </div>
       )}
+      <SingerNameDialog
+        isOpen={Boolean(pendingSingerSong)}
+        song={pendingSingerSong}
+        defaultName={defaultHostName}
+        value={singerNameInput}
+        onChange={setSingerNameInput}
+        onSubmit={handleConfirmSingerAdd}
+        onClose={handleCloseSingerDialog}
+      />
     </div>
   );
 });

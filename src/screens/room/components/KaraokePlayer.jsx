@@ -31,6 +31,7 @@ export const KaraokePlayer = ({
   videoDisabled = false,
   playback,
   nextSongTitle,
+  nextSongSinger,
   onSongEnd,
   onFullscreenChange,
   fullscreenToggleRef,
@@ -1305,6 +1306,12 @@ export const KaraokePlayer = ({
               <div className="max-w-[90vw] rounded-2xl border border-amber-300/70 bg-black/85 px-6 py-4 text-center shadow-2xl backdrop-blur-md sm:px-10 sm:py-6">
                 <p className="mb-1 text-sm font-extrabold uppercase tracking-[0.2em] text-amber-300 sm:text-base">Bài tiếp theo</p>
                 <h2 className="text-2xl font-black leading-tight text-white sm:text-4xl">{nextSongTitle}</h2>
+                {nextSongSinger && (
+                  <p className="mt-2.5 inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-4 py-1 text-sm font-bold text-emerald-200 sm:text-lg">
+                    <Mic2 className="h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+                    <span className="truncate">{nextSongSinger}</span>
+                  </p>
+                )}
               </div>
             </div>
           )}

@@ -200,7 +200,7 @@ export const Navbar = React.memo(({
           </div>
           {!roomId && (
             <span className="font-display text-sm tracking-normal text-emerald-300 sm:text-base">
-              Hát cùng nhau
+              KOL - KARAOKE
             </span>
           )}
         </div>

@@ -65,6 +65,24 @@
           ".write": "auth != null && (root.child('rooms').child($roomId).child('info').child('hostUid').val() === auth.uid || root.child('rooms').child($roomId).child('info').child('coHosts').child(auth.uid).val() === true)",
           ".validate": "newData.child('maxSongsPerMember').isNumber() && newData.child('maxSongsPerMember').val() >= 1 && newData.child('maxSongsPerMember').val() <= 20 && newData.child('maxSongsPerMember').val() % 1 === 0"
         },
+        "roomSettings": {
+          ".write": "auth != null && (root.child('rooms').child($roomId).child('info').child('hostUid').val() === auth.uid || root.child('rooms').child($roomId).child('info').child('coHosts').child(auth.uid).val() === true)",
+          "allowNonKaraokeSearch": {
+            ".validate": "newData.isBoolean()"
+          },
+          "allowHostSingerNameInput": {
+            ".validate": "newData.isBoolean()"
+          },
+          "autoPlayFirstSong": {
+            ".validate": "newData.isBoolean()"
+          },
+          "allowGuestAddSongs": {
+            ".validate": "newData.isBoolean()"
+          },
+          "allowGuestUrlPaste": {
+            ".validate": "newData.isBoolean()"
+          }
+        },
         "queue": {
           "$queueId": {
             ".write": "auth != null && root.child('rooms').child($roomId).child('info').child('hostUid').exists() && (root.child('rooms').child($roomId).child('info').child('hostUid').val() === auth.uid || root.child('rooms').child($roomId).child('info').child('coHosts').child(auth.uid).val() === true || (!newData.exists() && data.child('addedByUid').val() === auth.uid) || (!newData.exists() && root.child('rooms').child($roomId).child('members').child(auth.uid).exists() && root.child('rooms').child($roomId).child('playback').child('state').val() === 'playing' && root.child('rooms').child($roomId).child('playback').child('videoId').val() === data.child('videoId').val() && root.child('rooms').child($roomId).child('advanceClaims').child(auth.uid).child('queueSource').val() === 'queue' && root.child('rooms').child($roomId).child('advanceClaims').child(auth.uid).child('queueOwnerUid').val() === '__legacy__' && root.child('rooms').child($roomId).child('advanceClaims').child(auth.uid).child('queueId').val() === $queueId && root.child('rooms').child($roomId).child('advanceClaims').child(auth.uid).child('nextVideoId').val() === data.child('videoId').val() && root.child('rooms').child($roomId).child('advanceClaims').child(auth.uid).child('requestToken').val() === root.child('rooms').child($roomId).child('playback').child('advanceToken').val()))",

@@ -20,6 +20,7 @@ import { AppDialog } from "./components/shared/AppDialog";
 import { ErrorBoundary } from "./components/shared/ErrorBoundary";
 import { isRoomHost, isRoomOwner as checkRoomOwner } from "./utils/roomRoles";
 import { DEFAULT_MEMBER_QUEUE_LIMIT, getRoomQueueItems, MAX_MEMBER_QUEUE_LIMIT } from "./utils/roomQueue";
+import { createInitialRoomSettings, getRoomSettings } from "./utils/roomSettings";
 import { 
   Search, 
   ListMusic, 
@@ -44,6 +45,9 @@ const QueueList = lazy(() => import("./screens/room/components/QueueList").then(
 })));
 const QRCodeModal = lazy(() => import("./screens/room/components/QRCodeModal").then((module) => ({
   default: module.QRCodeModal
+})));
+const HostSettingsModal = lazy(() => import("./screens/room/components/HostSettingsModal").then((module) => ({
+  default: module.HostSettingsModal
 })));
 
 const useStableCallback = (callback) => {
@@ -85,6 +89,7 @@ export function App() {
 
   // Modals state
   const [isQROpen, setIsQROpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [authModalConfig, setAuthModalConfig] = useState({
     isOpen: false,
     requiredGoogle: false,
@@ -476,6 +481,7 @@ export function App() {
     1,
     Number(roomData?.queueSettings?.maxSongsPerMember) || DEFAULT_MEMBER_QUEUE_LIMIT
   ));
+  const roomSettings = useMemo(() => getRoomSettings(roomData?.roomSettings), [roomData?.roomSettings]);
   const currentMemberQueueCount = user?.uid
     ? queueItems.filter((item) => item.addedByUid === user.uid).length
     : 0;
@@ -672,12 +678,15 @@ export function App() {
   // Add song to Queue
   const handleAddToQueue = async (song) => {
     if (!currentRoomId || !user?.uid) return;
+    if (!isHost && !roomSettings.allowGuestAddSongs) {
+      throw new Error("Host đang tạm khóa chức năng thêm bài hát cho khách.");
+    }
 
     // If the room is idle and the queue is empty, play the first song immediately
     // for hosts. Guests still enqueue normally so the host client auto-plays it
     // without relaxing Firebase playback security rules.
     const isRoomPlaybackIdle = !roomData?.playback?.videoId || roomData?.playback?.state === "idle";
-    if (isHost && isRoomPlaybackIdle && queueItems.length === 0 && queueAddsInProgressRef.current === 0) {
+    if (isHost && roomSettings.autoPlayFirstSong && isRoomPlaybackIdle && queueItems.length === 0 && queueAddsInProgressRef.current === 0) {
       await handlePlayNow(song);
       return { id: null, ownerUid: user.uid, order: 0, position: 0, autoPlayed: true };
     }
@@ -779,6 +788,52 @@ export function App() {
       console.error("Could not update the per-member queue limit:", error);
       await showAlert("Không thể cập nhật giới hạn bài chờ. Vui lòng thử lại.");
     }
+  };
+
+  const handleUpdateRoomSetting = async (key, value) => {
+    if (!isHost || !currentRoomId) return;
+    try {
+      await update(ref(rtdb, `rooms/${currentRoomId}/roomSettings`), {
+        [key]: Boolean(value)
+      });
+    } catch (error) {
+      console.error("Could not update room setting:", error);
+      await showAlert("Không thể cập nhật cài đặt phòng. Vui lòng thử lại.");
+    }
+  };
+
+  const handleResetRoomSettings = async () => {
+    if (!isHost || !currentRoomId) return;
+    try {
+      await set(ref(rtdb, `rooms/${currentRoomId}/roomSettings`), createInitialRoomSettings());
+    } catch (error) {
+      console.error("Could not reset room settings:", error);
+      await showAlert("Không thể khôi phục cài đặt mặc định. Vui lòng thử lại.");
+    }
+  };
+
+  const handleToggleFullscreenQR = async () => {
+    if (!isHost || !currentRoomId) return;
+    const isCurrentlyShown = roomData?.playback?.showFullscreenQR !== false;
+    await update(ref(rtdb, `rooms/${currentRoomId}/playback`), {
+      showFullscreenQR: !isCurrentlyShown
+    });
+  };
+
+  const handleToggleMemberMute = async () => {
+    if (!isHost || !currentRoomId) return;
+    await update(ref(rtdb, `rooms/${currentRoomId}/playback`), {
+      memberMuted: !roomData?.playback?.memberMuted,
+      memberMuteTrigger: Date.now()
+    });
+  };
+
+  const handleToggleMemberFullscreen = async () => {
+    if (!isHost || !currentRoomId) return;
+    await update(ref(rtdb, `rooms/${currentRoomId}/playback`), {
+      memberFullscreen: !roomData?.playback?.memberFullscreen,
+      memberFullscreenTrigger: Date.now()
+    });
   };
 
   // Host: Play a song immediately (Play Now)
@@ -969,7 +1024,7 @@ export function App() {
   // Auto-play the first queued song when a guest adds it to an idle room.
   useEffect(() => {
     const isRoomPlaybackIdle = !roomData?.playback?.videoId || roomData?.playback?.state === "idle";
-    if (!isHost || !currentRoomId || !isRoomPlaybackIdle) {
+    if (!isHost || !currentRoomId || !roomSettings.autoPlayFirstSong || !isRoomPlaybackIdle) {
       autoPlayAttemptedIdRef.current = null;
       return;
     }
@@ -990,8 +1045,9 @@ export function App() {
         autoPlayAttemptedIdRef.current = null;
       }
     });
-  }, [isHost, currentRoomId, roomData?.playback?.videoId, roomData?.playback?.state, queueItems, stableHandlePlayNow]);
+  }, [isHost, currentRoomId, roomSettings.autoPlayFirstSong, roomData?.playback?.videoId, roomData?.playback?.state, queueItems, stableHandlePlayNow]);
   const handleOpenQR = useCallback(() => setIsQROpen(true), []);
+  const handleOpenSettings = useCallback(() => setIsSettingsOpen(true), []);
   const handleHostOpenSearch = useCallback(() => setHostMobileTab("search"), []);
   const handleHostSearchBack = useCallback(() => setHostMobileTab("queue"), []);
   const handleMemberSearchBack = useCallback(() => setMobileTab("queue"), []);
@@ -1019,6 +1075,7 @@ export function App() {
           isRoomOwner={isRoomOwner}
           ownerUid={roomData?.info?.hostUid}
           onOpenQR={handleOpenQR}
+          onOpenSettings={handleOpenSettings}
           onLeaveRoom={stableHandleLeaveRoom}
           onLogout={stableHandleLogout}
           onAddHost={stableHandleAddHost}
@@ -1180,6 +1237,7 @@ export function App() {
                         <SongSearch
                           isHost={true}
                           hostName={roomData?.members?.[user?.uid]?.name || user?.displayName || "Host"}
+                          roomSettings={roomSettings}
                           queueSlotsUsed={queueSlotsUsed}
                           queueLimit={maxSongsPerMember}
                           onBack={handleHostSearchBack}
@@ -1201,6 +1259,7 @@ export function App() {
                       <SongSearch
                         isHost={true}
                         hostName={roomData?.members?.[user?.uid]?.name || user?.displayName || "Host"}
+                        roomSettings={roomSettings}
                         queueSlotsUsed={queueSlotsUsed}
                         queueLimit={maxSongsPerMember}
                         onAddToQueue={stableHandleAddToQueue}
@@ -1317,6 +1376,7 @@ export function App() {
                     ) : mobileTab === "search" ? (
                       <SongSearch
                         isHost={false}
+                        roomSettings={roomSettings}
                         queueSlotsUsed={queueSlotsUsed}
                         queueLimit={maxSongsPerMember}
                         onBack={handleMemberSearchBack}
@@ -1334,6 +1394,7 @@ export function App() {
                   <div className={`min-h-0 overflow-hidden transition-all duration-200 ${isDesktopQueueCollapsed ? "flex-1" : "flex-[1.15]"}`}>
                     <SongSearch
                       isHost={false}
+                      roomSettings={roomSettings}
                       queueSlotsUsed={queueSlotsUsed}
                       queueLimit={maxSongsPerMember}
                       onAddToQueue={stableHandleAddToQueue}
@@ -1416,6 +1477,25 @@ export function App() {
             isOpen={isQROpen}
             roomId={currentRoomId}
             onClose={() => setIsQROpen(false)}
+          />
+        </Suspense>
+      )}
+
+      {isSettingsOpen && isHost && currentRoomId && (
+        <Suspense fallback={null}>
+          <HostSettingsModal
+            isOpen={isSettingsOpen}
+            roomId={currentRoomId}
+            roomSettings={roomSettings}
+            playback={roomData?.playback}
+            queueLimit={maxSongsPerMember}
+            onClose={() => setIsSettingsOpen(false)}
+            onUpdateSetting={handleUpdateRoomSetting}
+            onResetSettings={handleResetRoomSettings}
+            onQueueLimitChange={stableHandleSetQueueLimit}
+            onToggleFullscreenQR={handleToggleFullscreenQR}
+            onToggleMemberMute={handleToggleMemberMute}
+            onToggleMemberFullscreen={handleToggleMemberFullscreen}
           />
         </Suspense>
       )}

@@ -17,6 +17,7 @@ import { useLicense } from "../../../context/LicenseContext";
 import { GuestNameDialog } from "./GuestNameDialog";
 import { getRoomCodeFromQR, getRoomOwnerName, isGuestUser, shouldPromptForGuestName } from "../../../utils/roomJoin";
 import { getLicenseDurationLabel } from "../../../utils/license";
+import { createInitialRoomSettings } from "../../../utils/roomSettings";
 
 const LicenseAdminPanel = lazy(() => import("./LicenseAdminPanel").then((module) => ({
   default: module.LicenseAdminPanel
@@ -127,7 +128,8 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         queueSequence: 0,
         queueSettings: {
           maxSongsPerMember: 1
-        }
+        },
+        roomSettings: createInitialRoomSettings()
       };
 
       let roomId = "";

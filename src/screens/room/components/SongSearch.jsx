@@ -26,6 +26,7 @@ import {
 import { useAuth } from "../../../context/AuthContext";
 import { useFavorites } from "../../../hooks/useFavorites";
 import { SingerNameDialog } from "./SingerNameDialog";
+import { getRoomSettings } from "../../../utils/roomSettings";
 
 const POPULAR_KARAOKE_SEARCHES = [
   "Như ngày hôm qua karaoke",
@@ -103,6 +104,7 @@ const cacheSuggestions = (query, matches) => {
 export const SongSearch = React.memo(({
   isHost,
   hostName,
+  roomSettings,
   onAddToQueue,
   onUndoAdd,
   onPlayNow,
@@ -114,9 +116,18 @@ export const SongSearch = React.memo(({
   onSearchResultsChange
 }) => {
   const { user } = useAuth();
+  const normalizedSettings = getRoomSettings(roomSettings);
+  const canSearchNonKaraoke = normalizedSettings.allowNonKaraokeSearch;
+  const canHostEnterSingerName = normalizedSettings.allowHostSingerNameInput;
+  const guestAddBlocked = !isHost && !normalizedSettings.allowGuestAddSongs;
+  const canUseUrlTab = isHost || normalizedSettings.allowGuestUrlPaste;
   const defaultHostName = (hostName || user?.displayName || "Host").trim() || "Host";
   const queueLimitReached = queueSlotsUsed >= queueLimit;
+  const addBlocked = queueLimitReached || guestAddBlocked;
   const queueLimitMessage = `Đã đủ ${queueLimit} bài đang chờ (${queueSlotsUsed}/${queueLimit}). Hãy đợi một bài được phát hoặc nhờ host tăng giới hạn.`;
+  const addBlockedMessage = guestAddBlocked
+    ? "Host đang tạm khóa chức năng thêm bài hát cho khách."
+    : queueLimitMessage;
   const karaokeFavorites = useFavorites(user?.uid);
   const nonKaraokeFavorites = useFavorites(user?.uid, "non-karaoke");
   const [activeTab, setActiveTab] = useState("search"); // 'search' | 'url' | 'favorites'
@@ -374,7 +385,29 @@ export const SongSearch = React.memo(({
     setIsResolvingUrl(false);
   }, [activeTab]);
 
+  useEffect(() => {
+    if (canSearchNonKaraoke || includeKaraokeKeyword) return;
+    searchRequestIdRef.current += 1;
+    searchControllerRef.current?.abort();
+    searchControllerRef.current = null;
+    setIsSearching(false);
+    setIncludeKaraokeKeyword(true);
+    setSearchQuery((current) => normalizeSearchQuery(current, true));
+    setSearchResults([]);
+    setSearchError("");
+    setQuerySuggestions([]);
+    setSuggestionError("");
+    setSuggestionsDismissed(false);
+  }, [canSearchNonKaraoke, includeKaraokeKeyword]);
+
+  useEffect(() => {
+    if (!canUseUrlTab && activeTab === "url") {
+      setActiveTab("search");
+    }
+  }, [canUseUrlTab, activeTab]);
+
   const handleSearchModeChange = (nextMode) => {
+    if (!nextMode && !canSearchNonKaraoke) return;
     if (nextMode === includeKaraokeKeyword) return;
     searchRequestIdRef.current += 1;
     searchControllerRef.current?.abort();
@@ -546,7 +579,7 @@ export const SongSearch = React.memo(({
 
   const submitAdd = async (item, singerName = "") => {
     try {
-      if (queueLimitReached) throw new Error(queueLimitMessage);
+      if (addBlocked) throw new Error(addBlockedMessage);
       const trimmedSingerName = singerName.trim();
       const queuedItem = await onAddToQueue({
         videoId: item.videoId,
@@ -589,17 +622,17 @@ export const SongSearch = React.memo(({
   };
 
   const handleAdd = async (item) => {
-    if (queueLimitReached) {
+    if (addBlocked) {
       clearTimeout(addToastTimerRef.current);
       setAddedToast({
         title: item.title,
-        error: queueLimitMessage
+        error: addBlockedMessage
       });
       addToastTimerRef.current = setTimeout(() => setAddedToast(null), 7000);
       return;
     }
 
-    if (isHost && includeKaraokeKeyword && activeTab !== "url") {
+    if (isHost && canHostEnterSingerName && includeKaraokeKeyword && activeTab !== "url") {
       setSingerNameInput("");
       setPendingSingerSong(item);
       return;
@@ -717,25 +750,27 @@ export const SongSearch = React.memo(({
           <span className="whitespace-nowrap text-center">{!includeKaraokeKeyword ? `Nhạc thường (${favorites.length})` : `Yêu thích (${favorites.length})`}</span>
         </button>
 
-        <button
-          onClick={() => setActiveTab("url")}
-          aria-label="Dán liên kết YouTube"
-          title="Dán link YouTube"
-            className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
-            activeTab === "url"
-              ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-100 shadow-sm"
-              : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
-          }`}
-        >
-          <LinkIcon className="w-3.5 h-3.5" />
-          <span className="whitespace-nowrap text-center">Dán link</span>
-        </button>
+        {canUseUrlTab && (
+          <button
+            onClick={() => setActiveTab("url")}
+            aria-label="Dán liên kết YouTube"
+            title="Dán link YouTube"
+              className={`flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-[10px] font-semibold leading-tight transition-all duration-200 md:text-xs lg:min-h-12 lg:flex-col lg:gap-1 lg:px-1 lg:py-1.5 ${
+              activeTab === "url"
+                ? "border border-emerald-400/30 bg-emerald-500/10 text-emerald-100 shadow-sm"
+                : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+            }`}
+          >
+            <LinkIcon className="w-3.5 h-3.5" />
+            <span className="whitespace-nowrap text-center">Dán link</span>
+          </button>
+        )}
       </div>
 
-      {queueLimitReached && (
+      {addBlocked && (
         <div role="status" className="mb-3 flex flex-shrink-0 items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-[11px] leading-5 text-amber-200">
           <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
-          <span>{queueLimitMessage}</span>
+          <span>{addBlockedMessage}</span>
         </div>
       )}
 
@@ -785,25 +820,27 @@ export const SongSearch = React.memo(({
             </div>
           </form>
 
-          <div role="group" aria-label="Chế độ tìm kiếm" className="mb-2 flex flex-shrink-0 items-center gap-1.5">
-            <span className="mr-1 text-[11px] text-slate-400">Tìm:</span>
-            <button
-              type="button"
-              aria-pressed={includeKaraokeKeyword}
-              onClick={() => handleSearchModeChange(true)}
-              className={`min-h-11 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
-            >
-              Karaoke
-            </button>
-            <button
-              type="button"
-              aria-pressed={!includeKaraokeKeyword}
-              onClick={() => handleSearchModeChange(false)}
-              className={`min-h-11 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${!includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
-            >
-              Không karaoke
-            </button>
-          </div>
+          {canSearchNonKaraoke && (
+            <div role="group" aria-label="Chế độ tìm kiếm" className="mb-2 flex flex-shrink-0 items-center gap-1.5">
+              <span className="mr-1 text-[11px] text-slate-400">Tìm:</span>
+              <button
+                type="button"
+                aria-pressed={includeKaraokeKeyword}
+                onClick={() => handleSearchModeChange(true)}
+                className={`min-h-11 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+              >
+                Karaoke
+              </button>
+              <button
+                type="button"
+                aria-pressed={!includeKaraokeKeyword}
+                onClick={() => handleSearchModeChange(false)}
+                className={`min-h-11 rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition-colors ${!includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+              >
+                Không karaoke
+              </button>
+            </div>
+          )}
 
           {(isListening || isFinalizingSpeech) && (
             <div role="status" aria-live="polite" aria-atomic="true" className="-mt-1 mb-2 flex items-center gap-2 rounded-lg border border-red-500/25 bg-red-500/10 px-2.5 py-2 text-[11px] text-red-200">
@@ -962,11 +999,11 @@ export const SongSearch = React.memo(({
                     )}
                     <button
                       onClick={() => handleAdd(item)}
-                      disabled={queueLimitReached}
+                      disabled={addBlocked}
                       aria-label={`${isJustAdded ? "Đã thêm" : "Thêm vào danh sách chờ"}: ${item.title}`}
-                      title={queueLimitReached ? queueLimitMessage : "Thêm vào danh sách chờ"}
+                      title={addBlocked ? addBlockedMessage : "Thêm vào danh sách chờ"}
                       className={`h-11 w-11 md:h-auto md:w-auto md:min-h-11 md:min-w-11 p-0 md:p-1.5 flex items-center justify-center rounded-xl shadow-sm transition-colors ${
-                        queueLimitReached
+                        addBlocked
                           ? "cursor-not-allowed bg-slate-700 text-slate-400"
                           : isJustAdded
                             ? "bg-emerald-500 text-slate-950"
@@ -985,24 +1022,26 @@ export const SongSearch = React.memo(({
 
       {activeTab === "favorites" && (
         <div className="song-search-tab-content flex-1 overflow-y-auto space-y-1.5 md:space-y-2 pr-0.5 md:pr-1 min-h-0">
-          <div role="group" aria-label="Danh sách yêu thích" className="mb-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              aria-pressed={includeKaraokeKeyword}
-              onClick={() => setIncludeKaraokeKeyword(true)}
-              className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
-            >
-              Karaoke ({karaokeFavorites.favorites.length})
-            </button>
-            <button
-              type="button"
-              aria-pressed={!includeKaraokeKeyword}
-              onClick={() => setIncludeKaraokeKeyword(false)}
-              className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${!includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
-            >
-              Nhạc thường ({nonKaraokeFavorites.favorites.length})
-            </button>
-          </div>
+          {canSearchNonKaraoke && (
+            <div role="group" aria-label="Danh sách yêu thích" className="mb-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={includeKaraokeKeyword}
+                onClick={() => setIncludeKaraokeKeyword(true)}
+                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+              >
+                Karaoke ({karaokeFavorites.favorites.length})
+              </button>
+              <button
+                type="button"
+                aria-pressed={!includeKaraokeKeyword}
+                onClick={() => setIncludeKaraokeKeyword(false)}
+                className={`min-h-10 rounded-xl border px-2 text-xs font-semibold transition-colors ${!includeKaraokeKeyword ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950 text-slate-400 hover:text-white"}`}
+              >
+                Nhạc thường ({nonKaraokeFavorites.favorites.length})
+              </button>
+            </div>
+          )}
           {favorites.length === 0 ? (
             <div className="text-center py-8 text-slate-500 text-xs">
               <Heart className="w-8 h-8 mx-auto mb-2 opacity-40 text-emerald-400" />
@@ -1040,11 +1079,11 @@ export const SongSearch = React.memo(({
                 <button
                   type="button"
                   onClick={() => handleAdd(item)}
-                  disabled={queueLimitReached}
-                  title={queueLimitReached ? queueLimitMessage : isJustAdded ? "Đã thêm vào danh sách chờ" : "Thêm bài yêu thích vào danh sách chờ"}
+                  disabled={addBlocked}
+                  title={addBlocked ? addBlockedMessage : isJustAdded ? "Đã thêm vào danh sách chờ" : "Thêm bài yêu thích vào danh sách chờ"}
                   aria-label={isJustAdded ? "Đã thêm vào danh sách chờ" : "Thêm bài yêu thích vào danh sách chờ"}
                   className={`flex h-11 w-11 items-center justify-center rounded-xl shadow-sm transition-colors md:min-h-11 md:min-w-11 ${
-                    queueLimitReached
+                    addBlocked
                       ? "cursor-not-allowed bg-slate-700 text-slate-400"
                       : isJustAdded
                         ? "bg-emerald-500 text-slate-950"
@@ -1134,12 +1173,12 @@ export const SongSearch = React.memo(({
                 <button
                   type="button"
                   onClick={() => handleAdd(urlPreview)}
-                  disabled={queueLimitReached}
-                  title={queueLimitReached ? queueLimitMessage : "Thêm vào danh sách chờ"}
-                  className={`min-h-11 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 px-3 rounded-xl transition ${queueLimitReached ? "cursor-not-allowed bg-slate-700 text-slate-400" : "ui-primary-button active:scale-[0.99]"}`}
+                  disabled={addBlocked}
+                  title={addBlocked ? addBlockedMessage : "Thêm vào danh sách chờ"}
+                  className={`min-h-11 flex items-center justify-center gap-1.5 text-xs font-bold py-2.5 px-3 rounded-xl transition ${addBlocked ? "cursor-not-allowed bg-slate-700 text-slate-400" : "ui-primary-button active:scale-[0.99]"}`}
                 >
                   <Plus className="w-4 h-4" />
-                  <span>{queueLimitReached ? "Đã đủ lượt" : "Vào danh sách"}</span>
+                  <span>{guestAddBlocked ? "Tạm khóa" : queueLimitReached ? "Đã đủ lượt" : "Vào danh sách"}</span>
                 </button>
 
                 <button

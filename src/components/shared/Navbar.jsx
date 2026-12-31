@@ -15,7 +15,8 @@ import {
   Loader2,
   Video,
   VideoOff,
-  X
+  X,
+  Settings
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useLicense } from "../../context/LicenseContext";
@@ -28,6 +29,7 @@ export const Navbar = React.memo(({
   isRoomOwner = false,
   ownerUid,
   onOpenQR, 
+  onOpenSettings,
   onLeaveRoom,
   onLogout,
   onAddHost,
@@ -465,6 +467,20 @@ export const Navbar = React.memo(({
                   </div>
                 )}
           </div>
+
+          {/* Host Room Settings button */}
+          {roomId && isHost && onOpenSettings && (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              title="Cài đặt phòng"
+              aria-label="Cài đặt phòng"
+              className="h-9 px-2 sm:px-2.5 rounded-xl transition text-[11px] font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap text-emerald-200 hover:text-white bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/25"
+            >
+              <Settings className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
+              <span className="hidden md:inline">Cài đặt</span>
+            </button>
+          )}
 
           {/* Keep room exit available if authentication expires while the room is open. */}
           {roomId && (

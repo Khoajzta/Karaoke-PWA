@@ -47,16 +47,20 @@ export const KaraokePlayer = ({
   const isLocallyPausedRef = useRef(false);
   const [currentDiff, setCurrentDiff] = useState(0);
   const [syncStatus, setSyncStatus] = useState("Đang kết nối...");
+  const [playbackBlocked, setPlaybackBlocked] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(Infinity);
   const [playerCurrentTime, setPlayerCurrentTime] = useState(0);
   const [playerDuration, setPlayerDuration] = useState(0);
   const peerPositionsRef = useRef(peerPositions);
+  const playbackRef = useRef(playback);
+  playbackRef.current = playback;
   const lastSeekTriggerRef = useRef(playback?.seekTrigger);
   peerPositionsRef.current = peerPositions;
   const lastStateRef = useRef(playback?.state || "paused");
   const playbackStartTimerRef = useRef(null);
   const playbackRecoveryTimerRef = useRef(null);
   const visibilityRecoveryTimerRef = useRef(null);
+  const autoplayCheckTimerRef = useRef(null);
   const hostDurationWriteRef = useRef(null);
   const lastSyncSeekAtRef = useRef(0);
   const visibilityResumeUntilRef = useRef(0);
@@ -101,6 +105,7 @@ export const KaraokePlayer = ({
     if (playback?.videoId) setShowChooseSongPrompt(false);
     setPlayerCurrentTime(0);
     setPlayerDuration(0);
+    setPlaybackBlocked(false);
   }, [playback?.videoId]);
 
   useEffect(() => {
@@ -164,6 +169,28 @@ export const KaraokePlayer = ({
     }
   }, [isPlayerUsable]);
 
+  const scheduleAutoplayCheck = useCallback((expectedVideoId) => {
+    if (isHost) return;
+    if (autoplayCheckTimerRef.current) clearTimeout(autoplayCheckTimerRef.current);
+    autoplayCheckTimerRef.current = setTimeout(() => {
+      autoplayCheckTimerRef.current = null;
+      const latestPlayback = playbackRef.current;
+      if (isLocallyPausedRef.current) return;
+      if (document.visibilityState !== "visible") return;
+      if (latestPlayback?.state !== "playing" || latestPlayback?.videoId !== expectedVideoId) return;
+      if (Number.isFinite(latestPlayback.anchorServerTime) && getServerTime() < latestPlayback.anchorServerTime) return;
+
+      safeCall((player) => {
+        const state = player.getPlayerState?.();
+        // 1 = playing, 3 = buffering
+        if (state !== 1 && state !== 3) {
+          setPlaybackBlocked(true);
+          setSyncStatus("Chạm để phát video cùng phòng");
+        }
+      });
+    }, 1200);
+  }, [isHost, safeCall]);
+
   const applySharedPlayback = useCallback(() => {
     if (playbackStartTimerRef.current) {
       clearTimeout(playbackStartTimerRef.current);
@@ -171,28 +198,30 @@ export const KaraokePlayer = ({
     }
 
     safeCall((player) => {
-      if (playback?.state !== "playing") return;
+      const latestPlayback = playbackRef.current;
+      if (latestPlayback?.state !== "playing") return;
       if (isLocallyPausedRef.current) {
         player.pauseVideo();
         return;
       }
-      const anchor = playback.anchorServerTime;
+      const anchor = latestPlayback.anchorServerTime;
       const delay = Number.isFinite(anchor) ? anchor - getServerTime() : 0;
       const commandDelay = Math.max(0, delay - (isHost ? PLAYBACK_COMMAND_LEAD_MS : 0));
 
       if (delay > 0) {
         player.pauseVideo();
-        const startAt = Number.isFinite(playback?.pausedAt)
-          ? Math.max(0, playback.pausedAt)
+        const startAt = Number.isFinite(latestPlayback?.pausedAt)
+          ? Math.max(0, latestPlayback.pausedAt)
           : 0;
         player.seekTo(startAt, true);
         playbackStartTimerRef.current = setTimeout(() => {
           safeCall((readyPlayer) => {
-            if (isLocallyPausedRef.current) {
+            if (isLocallyPausedRef.current || playbackRef.current?.state !== "playing") {
               readyPlayer.pauseVideo();
               return;
             }
             readyPlayer.playVideo();
+            scheduleAutoplayCheck(playbackRef.current?.videoId);
           });
           playbackStartTimerRef.current = null;
         }, commandDelay);
@@ -203,36 +232,77 @@ export const KaraokePlayer = ({
         player.seekTo(Math.max(0, (getServerTime() - anchor) / 1000), true);
       }
       player.playVideo();
+      scheduleAutoplayCheck(latestPlayback.videoId);
     });
-  }, [playback?.state, playback?.anchorServerTime, playback?.pausedAt, isHost, safeCall]);
+  }, [playback?.state, playback?.anchorServerTime, playback?.pausedAt, isHost, safeCall, scheduleAutoplayCheck]);
 
   const handleSyncThisDevice = () => {
     if (isHost || !playback?.videoId) return;
 
     safeCall((player) => {
       const currentTime = player.getCurrentTime();
-      if (!Number.isFinite(currentTime)) return;
+      const safeCurrentTime = Number.isFinite(currentTime) ? currentTime : 0;
 
       const currentServerTime = getServerTime();
       const targetTime = playback.state === "playing"
         ? getFastestPlaybackTarget({
             currentServerTime,
             anchorServerTime: playback.anchorServerTime,
-            currentTime,
+            currentTime: safeCurrentTime,
             videoId: playback.videoId,
             seekTrigger: playback.seekTrigger,
             peerPositions: peerPositionsRef.current
           })
         : Number.isFinite(playback.pausedAt)
           ? Math.max(0, playback.pausedAt)
-          : currentTime;
+          : safeCurrentTime;
 
       player.seekTo(targetTime, true);
+      if (playback.state === "playing" && !isLocallyPausedRef.current) {
+        setPlaybackBlocked(false);
+        player.playVideo();
+      }
       lastSyncSeekAtRef.current = Date.now();
-      setCurrentDiff(targetTime - currentTime);
+      setCurrentDiff(targetTime - safeCurrentTime);
       setSyncStatus(isLocallyPausedRef.current
         ? "Đã căn vị trí; thiết bị vẫn tạm dừng"
         : "Đã đồng bộ thiết bị này");
+    });
+  };
+
+  const handleUnlockPlayback = () => {
+    if (isHost || !playback?.videoId) return;
+    setPlaybackBlocked(false);
+    isLocallyPausedRef.current = false;
+    setIsLocallyPaused(false);
+
+    safeCall((player) => {
+      const currentTime = player.getCurrentTime();
+      const safeCurrentTime = Number.isFinite(currentTime) ? currentTime : 0;
+      const currentServerTime = getServerTime();
+      const targetTime = getFastestPlaybackTarget({
+        currentServerTime,
+        anchorServerTime: playback.anchorServerTime,
+        currentTime: safeCurrentTime,
+        videoId: playback.videoId,
+        seekTrigger: playback.seekTrigger,
+        peerPositions: peerPositionsRef.current
+      });
+
+      if (playback.memberMuted || hostVolume === 0) {
+        player.mute();
+        setIsMuted(true);
+      } else {
+        player.setVolume(hostVolume);
+        player.unMute();
+        setIsMuted(false);
+      }
+
+      player.seekTo(targetTime, true);
+      player.playVideo();
+      lastSyncSeekAtRef.current = Date.now();
+      setCurrentDiff(targetTime - safeCurrentTime);
+      setSyncStatus("Đã phát và đồng bộ với phòng");
     });
   };
 
@@ -303,6 +373,7 @@ export const KaraokePlayer = ({
       player.seekTo(targetTime, true);
       isLocallyPausedRef.current = false;
       setIsLocallyPaused(false);
+      setPlaybackBlocked(false);
       lastSyncSeekAtRef.current = Date.now();
       player.playVideo();
       setCurrentDiff(targetTime - (Number.isFinite(currentTime) ? currentTime : targetTime));
@@ -314,6 +385,7 @@ export const KaraokePlayer = ({
     if (playbackStartTimerRef.current) clearTimeout(playbackStartTimerRef.current);
     if (playbackRecoveryTimerRef.current) clearTimeout(playbackRecoveryTimerRef.current);
     if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
+    if (autoplayCheckTimerRef.current) clearTimeout(autoplayCheckTimerRef.current);
   }, []);
 
   // Mobile browsers can freeze the YouTube iframe while the app is in the
@@ -449,7 +521,9 @@ export const KaraokePlayer = ({
   }, [playback?.state, playback?.videoId]);
 
   useEffect(() => {
-    if (playback?.state === "playing" || !isLocallyPausedRef.current) return;
+    if (playback?.state === "playing") return;
+    setPlaybackBlocked(false);
+    if (!isLocallyPausedRef.current) return;
     isLocallyPausedRef.current = false;
     setIsLocallyPaused(false);
   }, [playback?.state]);
@@ -627,10 +701,13 @@ export const KaraokePlayer = ({
     if (playbackStartTimerRef.current) clearTimeout(playbackStartTimerRef.current);
     if (playbackRecoveryTimerRef.current) clearTimeout(playbackRecoveryTimerRef.current);
     if (visibilityRecoveryTimerRef.current) clearTimeout(visibilityRecoveryTimerRef.current);
+    if (autoplayCheckTimerRef.current) clearTimeout(autoplayCheckTimerRef.current);
     playbackStartTimerRef.current = null;
     playbackRecoveryTimerRef.current = null;
     visibilityRecoveryTimerRef.current = null;
+    autoplayCheckTimerRef.current = null;
     playerRef.current = null;
+    setPlaybackBlocked(false);
     setPlayerReady(false);
     setSecondsRemaining(Infinity);
     setPlayerCurrentTime(0);
@@ -679,12 +756,13 @@ export const KaraokePlayer = ({
     // Give YouTube Iframe API 150ms to finish DOM binding before sending postMessages
     setTimeout(() => {
       safeCall((p) => {
+        const latestPlayback = playbackRef.current;
         publishHostDuration(p);
 
         // Luôn bật tiếng khi video sẵn sàng — member tự mute nếu muốn
         if (!isHost) {
           p.setVolume(hostVolume);
-          if (playback?.memberMuted || hostVolume === 0) {
+          if (latestPlayback?.memberMuted || hostVolume === 0) {
             p.mute();
             setIsMuted(true);
           } else {
@@ -694,14 +772,14 @@ export const KaraokePlayer = ({
         }
 
         // Apply current playback state right away
-        if (playback?.state === "playing") {
+        if (latestPlayback?.state === "playing") {
           setIsLocallyPaused(false);
           isLocallyPausedRef.current = false;
           applySharedPlayback();
-        } else if (playback?.state === "paused" || playback?.state === "idle") {
+        } else if (latestPlayback?.state === "paused" || latestPlayback?.state === "idle") {
           p.pauseVideo();
-          if (playback?.state === "paused" && typeof playback.pausedAt === "number") {
-            p.seekTo(playback.pausedAt, true);
+          if (latestPlayback?.state === "paused" && typeof latestPlayback.pausedAt === "number") {
+            p.seekTo(latestPlayback.pausedAt, true);
           }
         }
       });
@@ -865,11 +943,24 @@ export const KaraokePlayer = ({
         // Correct measurable drift while leaving a short settling period after
         // each seek so small timing differences do not trigger constant jumps.
         const now = Date.now();
+        const playerState = player.getPlayerState?.();
+        if (playerState === 1) {
+          setPlaybackBlocked(false);
+        }
         if (diff > 1.5 && now - lastSyncSeekAtRef.current > 4000) {
           player.seekTo(targetTime, true);
+          if (playerState !== 1 && playerState !== 3 && !playbackBlocked) {
+            player.playVideo();
+            scheduleAutoplayCheck(playback.videoId);
+          }
           lastSyncSeekAtRef.current = now;
           setSyncStatus("Đã căn lại video");
-        } else {
+        } else if (playerState !== 1 && playerState !== 3 && !playbackBlocked && now - lastSyncSeekAtRef.current > 4000) {
+          player.playVideo();
+          scheduleAutoplayCheck(playback.videoId);
+          lastSyncSeekAtRef.current = now;
+          setSyncStatus("Đang thử phát lại...");
+        } else if (!playbackBlocked) {
           setSyncStatus("Đang căn lại thời gian phát");
         }
       });
@@ -878,7 +969,7 @@ export const KaraokePlayer = ({
     return () => {
       clearInterval(interval);
     };
-  }, [isHost, isLocallyPaused, playerReady, playback?.state, playback?.anchorServerTime, playback?.videoId, playback?.seekTrigger, safeCall]);
+  }, [isHost, isLocallyPaused, playerReady, playback?.state, playback?.anchorServerTime, playback?.videoId, playback?.seekTrigger, playbackBlocked, scheduleAutoplayCheck, safeCall]);
 
   // Handle Video Ended
   const handleEnd = () => {
@@ -905,7 +996,19 @@ export const KaraokePlayer = ({
     if (isLocallyPausedRef.current || playback?.state !== "playing") return;
 
     const playerState = event.data;
+    if (playerState === 3) {
+      if (autoplayCheckTimerRef.current) {
+        clearTimeout(autoplayCheckTimerRef.current);
+        autoplayCheckTimerRef.current = null;
+      }
+      return;
+    }
     if (playerState === 1) {
+      if (autoplayCheckTimerRef.current) {
+        clearTimeout(autoplayCheckTimerRef.current);
+        autoplayCheckTimerRef.current = null;
+      }
+      setPlaybackBlocked(false);
       if (playbackRecoveryTimerRef.current) {
         clearTimeout(playbackRecoveryTimerRef.current);
         playbackRecoveryTimerRef.current = null;
@@ -1130,6 +1233,25 @@ export const KaraokePlayer = ({
             onDoubleClick={(event) => event.preventDefault()}
             onContextMenu={(event) => event.preventDefault()}
           />
+
+          {/* Tap-to-play unlock overlay when mobile browser blocks autoplay */}
+          {!isHost && playbackBlocked && playback?.state === "playing" && !isLocallyPaused && (
+            <button
+              type="button"
+              onClick={handleUnlockPlayback}
+              className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm transition hover:bg-black/60 active:scale-[0.99]"
+            >
+              <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-400 bg-emerald-500/20 text-emerald-300 shadow-lg shadow-emerald-500/20">
+                <Play className="ml-1 h-8 w-8 fill-current" aria-hidden="true" />
+              </span>
+              <span className="text-base font-extrabold text-white sm:text-lg">
+                Chạm để phát cùng phòng
+              </span>
+              <span className="max-w-xs text-xs text-slate-300">
+                Trình duyệt đang chặn tự động phát. Chạm vào đây để xem và nghe video đồng bộ với chủ phòng.
+              </span>
+            </button>
+          )}
 
           {/* Sync status overlay badge (hidden in fullscreen for cleaner view) */}
           {!isHost && !isFullscreen && (

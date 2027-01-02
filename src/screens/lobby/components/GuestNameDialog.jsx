@@ -19,7 +19,12 @@ export const GuestNameDialog = ({
   useModalAccessibility(isOpen, onClose, dialogRef);
 
   useEffect(() => {
-    if (isOpen) nameInputRef.current?.focus();
+    if (!isOpen) return undefined;
+    nameInputRef.current?.focus();
+    const frame = requestAnimationFrame(() => {
+      nameInputRef.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
   }, [isOpen]);
 
   if (!isOpen) return null;

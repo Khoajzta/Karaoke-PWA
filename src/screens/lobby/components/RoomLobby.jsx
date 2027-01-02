@@ -15,7 +15,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { rtdb, ref, get, runTransaction, getServerTime } from "../../../firebase/database";
 import { useLicense } from "../../../context/LicenseContext";
 import { GuestNameDialog } from "./GuestNameDialog";
-import { getRoomCodeFromQR, getRoomOwnerName, isGuestUser, shouldPromptForGuestName } from "../../../utils/roomJoin";
+import { getRoomCodeFromQR, getRoomOwnerName, isGuestUser } from "../../../utils/roomJoin";
 import { getLicenseDurationLabel } from "../../../utils/license";
 import { createInitialRoomSettings } from "../../../utils/roomSettings";
 
@@ -53,12 +53,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
   const [redeemingLicense, setRedeemingLicense] = useState(false);
   const [licenseFeedback, setLicenseFeedback] = useState(null);
   const [isLicenseAdminOpen, setIsLicenseAdminOpen] = useState(false);
-  const hadSavedGuestNameOnOpen = useRef(null);
-  const autoJoinAttemptedCode = useRef("");
-
-  if (hadSavedGuestNameOnOpen.current === null) {
-    hadSavedGuestNameOnOpen.current = Boolean(getSavedGuestName());
-  }
+  const promptedUrlRoomCodeRef = useRef("");
 
   const guestTrialActive = Boolean(
     user?.isAnonymous &&
@@ -254,17 +249,14 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
     const roomCode = urlRoomCode?.trim().toUpperCase();
     if (
       !roomCode ||
-      !hadSavedGuestNameOnOpen.current ||
-      !guestName.trim() ||
-      user?.isAnonymous === false ||
+      !isGuestUser(user) ||
       !isConfigured ||
-      loading ||
-      autoJoinAttemptedCode.current === roomCode
+      promptedUrlRoomCodeRef.current === roomCode
     ) return;
 
-    autoJoinAttemptedCode.current = roomCode;
-    handleJoinRoom(undefined, roomCode);
-  }, [urlRoomCode, guestName, user, isConfigured, loading]);
+    promptedUrlRoomCodeRef.current = roomCode;
+    prepareGuestNamePrompt(roomCode);
+  }, [urlRoomCode, user, isConfigured]);
 
   const handleGuestNameChange = (event) => {
     const nextName = event.target.value;
@@ -318,9 +310,10 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
 
   const closeGuestNamePrompt = () => {
     if (loading) return;
+    const roomCode = joinPrompt?.roomCode || "";
     joinPromptRequestRef.current += 1;
     setJoinPrompt(null);
-    setGuestName("");
+    if (roomCode) setJoinCode(roomCode);
     setError("");
   };
 
@@ -338,7 +331,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
     }
     setError("");
     setIsScannerOpen(false);
-    if (shouldPromptForGuestName(user, guestName)) {
+    if (isGuestUser(user)) {
       prepareGuestNamePrompt(roomCode);
     } else {
       setJoinCode(roomCode);
@@ -625,7 +618,7 @@ export const RoomLobby = ({ onJoinRoom, onRequireAuth, onNotify, urlRoomCode, pe
         loading={loading}
         error={joinPrompt ? error : ""}
         value={guestName}
-        onChange={(event) => setGuestName(event.target.value)}
+        onChange={handleGuestNameChange}
         onSubmit={handleGuestNamePromptSubmit}
         onClose={closeGuestNamePrompt}
       />
